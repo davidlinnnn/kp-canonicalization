@@ -1,0 +1,823 @@
+{
+ "schema": "canonical-content/v1",
+ "revision": {
+  "canonical_revision_id": "crv_0000000000000000000000000002a337",
+  "document_uid": "doc_d2_review_en",
+  "source_revision_id": "srv_d2_review_en",
+  "request_id": "req_0000000000000000000000000002a337",
+  "adopted_version": "pptx-example@1",
+  "adoption_sequence": 1
+ },
+ "source_files": [
+  {
+   "role": "main",
+   "sha256": "9fed68d770992f615e1ef6546ed195d132a9f162cc166ccad1d5edb115783b9d",
+   "size": 51068,
+   "media_type": "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+  }
+ ],
+ "processing": {
+  "profile": "pptx-example@1",
+  "status_rule": "v1",
+  "methods": [
+   {
+    "id": "slide-reading",
+    "version": 1,
+    "components": []
+   },
+   {
+    "id": "table-status",
+    "version": 1,
+    "components": []
+   },
+   {
+    "id": "picture-interpretation",
+    "version": 1,
+    "components": []
+   },
+   {
+    "id": "canonical-mapping",
+    "version": 1,
+    "components": []
+   }
+  ]
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 960.0,
+   "height": 540.0,
+   "image": "e68ecb6d5a9e2889d80911a1c8ac63a7bac2005a483a880068a86df7a7fe6990/pages/1.png"
+  },
+  {
+   "page": 2,
+   "width": 960.0,
+   "height": 540.0,
+   "image": "e68ecb6d5a9e2889d80911a1c8ac63a7bac2005a483a880068a86df7a7fe6990/pages/2.png"
+  },
+  {
+   "page": 3,
+   "width": 960.0,
+   "height": 540.0,
+   "image": "e68ecb6d5a9e2889d80911a1c8ac63a7bac2005a483a880068a86df7a7fe6990/pages/3.png"
+  },
+  {
+   "page": 4,
+   "width": 960.0,
+   "height": 540.0,
+   "image": "e68ecb6d5a9e2889d80911a1c8ac63a7bac2005a483a880068a86df7a7fe6990/pages/4.png"
+  },
+  {
+   "page": 6,
+   "width": 960.0,
+   "height": 540.0,
+   "image": "e68ecb6d5a9e2889d80911a1c8ac63a7bac2005a483a880068a86df7a7fe6990/pages/6.png"
+  }
+ ],
+ "blocks": [
+  {
+   "ref": "#/texts/0",
+   "kind": "title",
+   "locators": [
+    {
+     "kind": "pptx",
+     "slide": 1,
+     "bbox": {
+      "l": 67.5,
+      "t": 333.0,
+      "r": 651.5,
+      "b": 288.5
+     }
+    }
+   ],
+   "markdown": "# Quarterly ingestion review",
+   "text": "Quarterly ingestion review",
+   "role_uncertain": true
+  },
+  {
+   "ref": "#/texts/1",
+   "kind": "text",
+   "locators": [
+    {
+     "kind": "pptx",
+     "slide": 1,
+     "bbox": {
+      "l": 213.0,
+      "t": 226.0,
+      "r": 507.0,
+      "b": 193.0
+     }
+    }
+   ],
+   "markdown": "Platform team, Q4",
+   "text": "Platform team, Q4",
+   "role_uncertain": true
+  },
+  {
+   "ref": "#/texts/4",
+   "kind": "section_header",
+   "locators": [
+    {
+     "kind": "pptx",
+     "slide": 2,
+     "bbox": {
+      "l": 200.5,
+      "t": 493.5,
+      "r": 519.5,
+      "b": 448.0
+     }
+    }
+   ],
+   "markdown": "## What changed",
+   "text": "What changed",
+   "role_uncertain": true
+  },
+  {
+   "ref": "#/texts/5",
+   "kind": "list_item",
+   "locators": [
+    {
+     "kind": "pptx",
+     "slide": 2,
+     "bbox": {
+      "l": 46.0,
+      "t": 406.0,
+      "r": 187.0,
+      "b": 372.0
+     }
+    }
+   ],
+   "markdown": "- Parsing",
+   "text": "Parsing",
+   "role_uncertain": true
+  },
+  {
+   "ref": "#/texts/6",
+   "kind": "list_item",
+   "locators": [
+    {
+     "kind": "pptx",
+     "slide": 2,
+     "bbox": {
+      "l": 79.5,
+      "t": 364.0,
+      "r": 518.5,
+      "b": 332.5
+     }
+    }
+   ],
+   "markdown": "  - Table cell matching turned off",
+   "text": "Table cell matching turned off",
+   "role_uncertain": true
+  },
+  {
+   "ref": "#/texts/7",
+   "kind": "list_item",
+   "locators": [
+    {
+     "kind": "pptx",
+     "slide": 2,
+     "bbox": {
+      "l": 117.0,
+      "t": 325.0,
+      "r": 527.5,
+      "b": 298.5
+     }
+    }
+   ],
+   "markdown": "    - Fewer merged cells split wrongly",
+   "text": "Fewer merged cells split wrongly",
+   "role_uncertain": true
+  },
+  {
+   "ref": "#/texts/8",
+   "kind": "list_item",
+   "locators": [
+    {
+     "kind": "pptx",
+     "slide": 2,
+     "bbox": {
+      "l": 79.5,
+      "t": 291.5,
+      "r": 468.0,
+      "b": 260.0
+     }
+    }
+   ],
+   "markdown": "  - Code listings kept as code",
+   "text": "Code listings kept as code",
+   "role_uncertain": true
+  },
+  {
+   "ref": "#/texts/9",
+   "kind": "list_item",
+   "locators": [
+    {
+     "kind": "pptx",
+     "slide": 2,
+     "bbox": {
+      "l": 46.0,
+      "t": 249.5,
+      "r": 234.0,
+      "b": 215.0
+     }
+    }
+   ],
+   "markdown": "- Admission",
+   "text": "Admission",
+   "role_uncertain": true
+  },
+  {
+   "ref": "#/texts/10",
+   "kind": "list_item",
+   "locators": [
+    {
+     "kind": "pptx",
+     "slide": 2,
+     "bbox": {
+      "l": 79.5,
+      "t": 207.5,
+      "r": 460.0,
+      "b": 176.0
+     }
+    }
+   ],
+   "markdown": "  - Deletion scan runs hourly",
+   "text": "Deletion scan runs hourly",
+   "role_uncertain": true
+  },
+  {
+   "ref": "#/texts/13",
+   "kind": "notes",
+   "locators": [
+    {
+     "kind": "pptx",
+     "slide": 2
+    }
+   ],
+   "markdown": "",
+   "text": "Mention that the cell matching change is measured, not assumed.",
+   "role_uncertain": false
+  },
+  {
+   "ref": "#/texts/14",
+   "kind": "section_header",
+   "locators": [
+    {
+     "kind": "pptx",
+     "slide": 3,
+     "bbox": {
+      "l": 129.0,
+      "t": 493.0,
+      "r": 590.0,
+      "b": 446.0
+     }
+    }
+   ],
+   "markdown": "## Throughput by stage",
+   "text": "Throughput by stage",
+   "role_uncertain": true
+  },
+  {
+   "ref": "#/tables/0",
+   "kind": "table",
+   "locators": [
+    {
+     "kind": "pptx",
+     "slide": 3,
+     "bbox": {
+      "l": 47.5,
+      "t": 414.0,
+      "r": 756.0,
+      "b": 225.0
+     }
+    }
+   ],
+   "markdown": "| Stage | Median (s) |  |\n| --- | --- | --- |\n| parse | 41 | p95 88 |\n| enrich | 120 | p95 300 |\n| finalize | 3 | p95 5 |"
+  },
+  {
+   "ref": "#/texts/17",
+   "kind": "section_header",
+   "locators": [
+    {
+     "kind": "pptx",
+     "slide": 4,
+     "bbox": {
+      "l": 192.0,
+      "t": 494.0,
+      "r": 528.0,
+      "b": 447.0
+     }
+    }
+   ],
+   "markdown": "## Weekly volume",
+   "text": "Weekly volume",
+   "role_uncertain": true
+  },
+  {
+   "ref": "#/pictures/0",
+   "kind": "picture",
+   "locators": [
+    {
+     "kind": "pptx",
+     "slide": 4,
+     "bbox": {
+      "l": 130.0,
+      "t": 418.0,
+      "r": 579.5,
+      "b": 175.5
+     }
+    }
+   ],
+   "markdown": "![](58d0e5cbb7cc41facdc1356bd58cd4719611defca1fce32597c8e886fd944373/pictures/s4-1.png)",
+   "image": "58d0e5cbb7cc41facdc1356bd58cd4719611defca1fce32597c8e886fd944373/pictures/s4-1.png",
+   "native_text": [
+    {
+     "ref": "#/texts/35",
+     "text": "Weekly documents (sketch)",
+     "role_uncertain": true,
+     "locators": [
+      {
+       "kind": "pptx",
+       "slide": 4
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "ref": "#/texts/18",
+   "kind": "text",
+   "locators": [
+    {
+     "kind": "pptx",
+     "slide": 4,
+     "bbox": {
+      "l": 58.5,
+      "t": 141.5,
+      "r": 264.5,
+      "b": 120.5
+     }
+    }
+   ],
+   "markdown": "Source: ops dashboard",
+   "text": "Source: ops dashboard",
+   "role_uncertain": true
+  },
+  {
+   "ref": "#/texts/21",
+   "kind": "section_header",
+   "locators": [
+    {
+     "kind": "pptx",
+     "slide": 6,
+     "bbox": {
+      "l": 160.5,
+      "t": 492.5,
+      "r": 558.5,
+      "b": 446.5
+     }
+    }
+   ],
+   "markdown": "## Failures by reason",
+   "text": "Failures by reason",
+   "role_uncertain": true
+  },
+  {
+   "ref": "#/pictures/1",
+   "kind": "picture",
+   "locators": [
+    {
+     "kind": "pptx",
+     "slide": 6,
+     "bbox": {
+      "l": 82.5,
+      "t": 422.0,
+      "r": 687.0,
+      "b": 105.0
+     }
+    }
+   ],
+   "markdown": "![](58d0e5cbb7cc41facdc1356bd58cd4719611defca1fce32597c8e886fd944373/pictures/s6-1.png)",
+   "image": "58d0e5cbb7cc41facdc1356bd58cd4719611defca1fce32597c8e886fd944373/pictures/s6-1.png",
+   "native_text": []
+  },
+  {
+   "ref": "#/tables/1",
+   "kind": "table",
+   "parent": "#/pictures/1",
+   "locators": [
+    {
+     "kind": "pptx",
+     "slide": 6,
+     "bbox": {
+      "l": 70.9,
+      "t": 429.8,
+      "r": 700.8,
+      "b": 99.1
+     }
+    }
+   ],
+   "markdown": "|  | Q3 | Q4 |\n| --- | --- | --- |\n| CANONICAL_INVALID | 4 | 1 |\n| TIMEOUT | 11 | 6 |\n| ARTIFACT_MISMATCH | 1 | 0 |",
+   "grid": {
+    "num_rows": 4,
+    "num_cols": 3,
+    "cells": [
+     {
+      "row": 0,
+      "col": 0,
+      "row_span": 1,
+      "col_span": 1,
+      "text": "",
+      "column_header": true,
+      "row_header": false
+     },
+     {
+      "row": 0,
+      "col": 1,
+      "row_span": 1,
+      "col_span": 1,
+      "text": "Q3",
+      "column_header": true,
+      "row_header": false
+     },
+     {
+      "row": 0,
+      "col": 2,
+      "row_span": 1,
+      "col_span": 1,
+      "text": "Q4",
+      "column_header": true,
+      "row_header": false
+     },
+     {
+      "row": 1,
+      "col": 0,
+      "row_span": 1,
+      "col_span": 1,
+      "text": "CANONICAL_INVALID",
+      "column_header": false,
+      "row_header": true
+     },
+     {
+      "row": 1,
+      "col": 1,
+      "row_span": 1,
+      "col_span": 1,
+      "text": "4",
+      "column_header": false,
+      "row_header": false
+     },
+     {
+      "row": 1,
+      "col": 2,
+      "row_span": 1,
+      "col_span": 1,
+      "text": "1",
+      "column_header": false,
+      "row_header": false
+     },
+     {
+      "row": 2,
+      "col": 0,
+      "row_span": 1,
+      "col_span": 1,
+      "text": "TIMEOUT",
+      "column_header": false,
+      "row_header": true
+     },
+     {
+      "row": 2,
+      "col": 1,
+      "row_span": 1,
+      "col_span": 1,
+      "text": "11",
+      "column_header": false,
+      "row_header": false
+     },
+     {
+      "row": 2,
+      "col": 2,
+      "row_span": 1,
+      "col_span": 1,
+      "text": "6",
+      "column_header": false,
+      "row_header": false
+     },
+     {
+      "row": 3,
+      "col": 0,
+      "row_span": 1,
+      "col_span": 1,
+      "text": "ARTIFACT_MISMATCH",
+      "column_header": false,
+      "row_header": true
+     },
+     {
+      "row": 3,
+      "col": 1,
+      "row_span": 1,
+      "col_span": 1,
+      "text": "1",
+      "column_header": false,
+      "row_header": false
+     },
+     {
+      "row": 3,
+      "col": 2,
+      "row_span": 1,
+      "col_span": 1,
+      "text": "0",
+      "column_header": false,
+      "row_header": false
+     }
+    ]
+   }
+  },
+  {
+   "ref": "#/texts/34",
+   "kind": "notes",
+   "locators": [
+    {
+     "kind": "pptx",
+     "slide": 6
+    }
+   ],
+   "markdown": "",
+   "text": "Timeouts fell after the inference pool resize.",
+   "role_uncertain": false
+  }
+ ],
+ "enrichments": [
+  {
+   "item_id": "#/tables/0/status",
+   "method_ref": {
+    "id": "table-status",
+    "version": 1
+   },
+   "scope": "item",
+   "origin": "reconstruction",
+   "target_refs": [
+    "#/tables/0"
+   ],
+   "content": {
+    "grid": {
+     "num_rows": 4,
+     "num_cols": 3,
+     "cells": [
+      {
+       "row": 0,
+       "col": 0,
+       "row_span": 1,
+       "col_span": 1,
+       "text": "Stage",
+       "column_header": true,
+       "row_header": false
+      },
+      {
+       "row": 0,
+       "col": 1,
+       "row_span": 1,
+       "col_span": 2,
+       "text": "Median (s)",
+       "column_header": true,
+       "row_header": false
+      },
+      {
+       "row": 1,
+       "col": 0,
+       "row_span": 1,
+       "col_span": 1,
+       "text": "parse",
+       "column_header": false,
+       "row_header": false
+      },
+      {
+       "row": 1,
+       "col": 1,
+       "row_span": 1,
+       "col_span": 1,
+       "text": "41",
+       "column_header": false,
+       "row_header": false
+      },
+      {
+       "row": 1,
+       "col": 2,
+       "row_span": 1,
+       "col_span": 1,
+       "text": "p95 88",
+       "column_header": false,
+       "row_header": false
+      },
+      {
+       "row": 2,
+       "col": 0,
+       "row_span": 1,
+       "col_span": 1,
+       "text": "enrich",
+       "column_header": false,
+       "row_header": false
+      },
+      {
+       "row": 2,
+       "col": 1,
+       "row_span": 1,
+       "col_span": 1,
+       "text": "120",
+       "column_header": false,
+       "row_header": false
+      },
+      {
+       "row": 2,
+       "col": 2,
+       "row_span": 1,
+       "col_span": 1,
+       "text": "p95 300",
+       "column_header": false,
+       "row_header": false
+      },
+      {
+       "row": 3,
+       "col": 0,
+       "row_span": 1,
+       "col_span": 1,
+       "text": "finalize",
+       "column_header": false,
+       "row_header": false
+      },
+      {
+       "row": 3,
+       "col": 1,
+       "row_span": 1,
+       "col_span": 1,
+       "text": "3",
+       "column_header": false,
+       "row_header": false
+      },
+      {
+       "row": 3,
+       "col": 2,
+       "row_span": 1,
+       "col_span": 1,
+       "text": "p95 5",
+       "column_header": false,
+       "row_header": false
+      }
+     ]
+    }
+   },
+   "status": "unverified",
+   "status_reason": ""
+  },
+  {
+   "item_id": "#/pictures/0/description",
+   "method_ref": {
+    "id": "picture-interpretation",
+    "version": 1
+   },
+   "scope": "item",
+   "origin": "interpretation",
+   "target_refs": [
+    "#/pictures/0"
+   ],
+   "content": "Bar chart titled \"Weekly documents (sketch)\" with four vertical blue bars and no axis labels or values. Bar heights increase from the first to the second, drop at the third, and the fourth is the tallest: first bar is the shortest, second is about twice as tall, third is between the first and second, fourth is the tallest.",
+   "status": "unverified",
+   "status_reason": ""
+  },
+  {
+   "item_id": "#/pictures/1/description",
+   "method_ref": {
+    "id": "picture-interpretation",
+    "version": 1
+   },
+   "scope": "item",
+   "origin": "interpretation",
+   "target_refs": [
+    "#/pictures/1"
+   ],
+   "content": "Clustered bar chart with two unlabeled series (blue and red) across three categories on a y-axis from 0 to 12. CANONICAL_INVALID: blue 4, red 1. TIMEOUT: blue 11, red 6. ARTIFACT_MISMATCH: blue 1, red 0. No legend shown.",
+   "status": "unverified",
+   "status_reason": ""
+  },
+  {
+   "item_id": "#/texts/35/reading",
+   "method_ref": {
+    "id": "slide-reading",
+    "version": 1
+   },
+   "scope": "item",
+   "origin": "reconstruction",
+   "target_refs": [
+    "#/texts/35"
+   ],
+   "content": "Weekly documents (sketch)",
+   "status": "unverified",
+   "status_reason": ""
+  }
+ ],
+ "limitations": [],
+ "omitted": [
+  {
+   "ref": null,
+   "reason": "HIDDEN_SLIDE",
+   "locators": [
+    {
+     "kind": "pptx",
+     "slide": 5
+    }
+   ]
+  },
+  {
+   "ref": "#/texts/2",
+   "reason": "FURNITURE"
+  },
+  {
+   "ref": "#/texts/3",
+   "reason": "FURNITURE"
+  },
+  {
+   "ref": "#/texts/11",
+   "reason": "FURNITURE"
+  },
+  {
+   "ref": "#/texts/12",
+   "reason": "FURNITURE"
+  },
+  {
+   "ref": "#/texts/15",
+   "reason": "FURNITURE"
+  },
+  {
+   "ref": "#/texts/16",
+   "reason": "FURNITURE"
+  },
+  {
+   "ref": "#/texts/19",
+   "reason": "FURNITURE"
+  },
+  {
+   "ref": "#/texts/20",
+   "reason": "FURNITURE"
+  },
+  {
+   "ref": "#/texts/32",
+   "reason": "FURNITURE"
+  },
+  {
+   "ref": "#/texts/33",
+   "reason": "FURNITURE"
+  }
+ ],
+ "artifacts": [
+  {
+   "ref": "58d0e5cbb7cc41facdc1356bd58cd4719611defca1fce32597c8e886fd944373/pictures/s4-1.png",
+   "kind": "picture_image",
+   "media_type": "image/png",
+   "sha256": "3cb31cd5f5ecfb6f2307afd34ff7509cc5b5ba2c718ce924d4b7057b8a13ec99",
+   "size": 25498
+  },
+  {
+   "ref": "58d0e5cbb7cc41facdc1356bd58cd4719611defca1fce32597c8e886fd944373/pictures/s6-1.png",
+   "kind": "picture_image",
+   "media_type": "image/png",
+   "sha256": "dd6d74f7c94027ae6a179f3de9d20852681573c416d01453eb5e246c09e01f15",
+   "size": 26271
+  },
+  {
+   "ref": "e68ecb6d5a9e2889d80911a1c8ac63a7bac2005a483a880068a86df7a7fe6990/pages/1.png",
+   "kind": "page_image",
+   "media_type": "image/png",
+   "sha256": "9c673bb78958c03233699640d0a9baf83dd2da596247ab6f7cae5be50c820bb7",
+   "size": 45890
+  },
+  {
+   "ref": "e68ecb6d5a9e2889d80911a1c8ac63a7bac2005a483a880068a86df7a7fe6990/pages/2.png",
+   "kind": "page_image",
+   "media_type": "image/png",
+   "sha256": "72065dc49babb833b2670be60f5595f1984d917e636a36b186362a223a9cf4cd",
+   "size": 94673
+  },
+  {
+   "ref": "e68ecb6d5a9e2889d80911a1c8ac63a7bac2005a483a880068a86df7a7fe6990/pages/3.png",
+   "kind": "page_image",
+   "media_type": "image/png",
+   "sha256": "d4529c4d00dde3555ef33d997ffc0f90885848b369d03db138b5f8f0d5484442",
+   "size": 65531
+  },
+  {
+   "ref": "e68ecb6d5a9e2889d80911a1c8ac63a7bac2005a483a880068a86df7a7fe6990/pages/4.png",
+   "kind": "page_image",
+   "media_type": "image/png",
+   "sha256": "f59ee1301edea3c155b931912fb2376a07d99529340678549aaa71eae78affc0",
+   "size": 63321
+  },
+  {
+   "ref": "e68ecb6d5a9e2889d80911a1c8ac63a7bac2005a483a880068a86df7a7fe6990/pages/6.png",
+   "kind": "page_image",
+   "media_type": "image/png",
+   "sha256": "a3cf929d11d66b5b73f835652a651f92756f8bac2398bfa1ca91d5cd8c64111b",
+   "size": 52815
+  }
+ ]
+}

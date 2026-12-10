@@ -1,0 +1,31 @@
+# Processing Profile markdown@1 (#350, #355; Markdown profile design §5 to §8, §10, §11;
+# ADR-0010). A file in this directory on `dev` is released and immutable: any change to a method,
+# a component or the method set is a new markdown@N file (README.md). Timeouts, limits and
+# budgets are the worker's settings, not this file's (#516). As in paper-pdf@1, it names the
+# company VLM (design §10). The DEV profile tests/profiles/markdown-dev.yaml differs only in
+# that component (the DEV model).
+profile: markdown@1
+status_rule: v1
+queues: [orchestration, inference, vlm, summary]
+
+methods:
+  markdown-parse@1:
+    components: [markdown-it-py@4.3.0, mdit-py-plugins@0.7.0]
+  picture-ocr@1:
+    components: [rapidocr-ppocrv6-small]
+  standalone-picture-interpretation@1:
+    components: [company-vlm/Qwen3.8-27B]
+  document-summary@3:
+    components: [company-vlm/Qwen3.8-27B]
+  # markdown-mapping runs its check_content and finalize its incomplete(): listed so that a
+  # change to it needs a new version of this profile (#57 M2).
+  canonical-mapping@1:
+    components: []
+  markdown-mapping@1:
+    components: []
+
+# The code besides the mapper package that decides the Canonical content (content spec §8).
+feeds_mapper:
+  markdown-mapping:
+    - src/kp_canonicalization/stages/markdown_finalize.py
+    - src/kp_canonicalization/status_rules/

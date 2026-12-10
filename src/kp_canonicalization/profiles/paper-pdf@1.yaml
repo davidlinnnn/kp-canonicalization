@@ -1,0 +1,42 @@
+# Processing Profile paper-pdf@1 (#80, ADR-0010). A file in this directory on `dev` is released
+# and immutable: any change to a method, a component or the method set is a new paper-pdf@N
+# file (README.md). Timeouts, limits and budgets are the worker's settings, not this file's (#516).
+profile: paper-pdf@1
+status_rule: v1
+
+methods:
+  docling-parse@1:
+    components:
+      - docling-slim@2.132.0
+      - layout-heron@8f39ad3c
+      - tableformer-accurate@v1
+      - rapidocr-ppocrv6-small
+  picture-ocr@1:
+    components:
+      - rapidocr-ppocrv6-small
+  picture-interpretation@1:
+    components:
+      - company-vlm/Qwen3.8-27B
+  formula@1:
+    components:
+      - company-vlm/Qwen3.8-27B
+  code@1:
+    components:
+      - company-vlm/Qwen3.8-27B
+  table-status@1:
+    components: []
+  document-summary@3:
+    components:
+      - company-vlm/Qwen3.8-27B
+  # The d3 Quality Check (ADR-0011, #161) judges formulas, tables and picture OCR. This entry
+  # is its only switch: keep it, or remove it and nothing is checked. Every version deploys
+  # `kp-canonicalization worker --queue d3` with KP_D3_BASE_URL (ConfigMap) and KP_D3_API_KEY
+  # (Secret) either way: the promoter and the adoption gate need all five queues polled (#261).
+  # A check without a judgement fails the request (#57 B9, #276).
+  d3-check@1:
+    components:
+      - company-d3/vllm-sr/d3-mini@bd0090dd
+
+  # The Canonical content mapper, its validation and the completeness rule (#81, spec §8).
+  canonical-mapping@1:
+    components: []

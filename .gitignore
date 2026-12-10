@@ -1,0 +1,17 @@
+# Third-party papers and fixtures stay out of git (docs/agents/branching.md); keep them under ~/archive.
+docs/fixtures/
+
+# Local environments and build output
+.venv/
+node_modules/
+__pycache__/
+# the kp-sdk wheel, `uv build --wheel sdk` (#473)
+sdk/dist/
+.DS_Store
+
+# Per-checkout Claude Code settings (permission rules); not shared through the public repo
+.claude/settings.json
+.claude/settings.local.json
+
+# Agent scratch output (mapping and smoke reports, copied weights)
+.work/

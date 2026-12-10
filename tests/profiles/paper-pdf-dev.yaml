@@ -1,0 +1,36 @@
+# DEV profile for tests and local runs (#129): paper-pdf@1 with the native parse, the local
+# enrichment methods (#132), the VLM methods (#133) and the Document Summary (#134, #155). The VLM
+# component is the DEV reference model; the summary's is Claude Sonnet 5.5 (#155 B4). Not a released profile.
+profile: paper-pdf@1
+status_rule: v1
+
+methods:
+  docling-parse@1:
+    components:
+      - docling-slim@2.132.0
+      - layout-heron@8f39ad3c
+      - tableformer-accurate@v1
+      - rapidocr-ppocrv6-small
+  picture-ocr@1:
+    components:
+      - rapidocr-ppocrv6-small
+  picture-interpretation@1:
+    components:
+      - openai/gpt-6-luna
+  formula@1:
+    components:
+      - openai/gpt-6-luna
+  code@1:
+    components:
+      - openai/gpt-6-luna
+  table-status@1:
+    components: []
+  document-summary@3:
+    components:
+      - anthropic/claude-sonnet-5-5
+  # The d3 Quality Check, against the DEV stand-in: the model package's d3_server.py on MPS.
+  d3-check@1:
+    components:
+      - d3-server/vllm-sr/d3-mini@bd0090dd
+  canonical-mapping@1:
+    components: []

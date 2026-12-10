@@ -1,0 +1,470 @@
+{
+ "schema": "canonical-content/v1",
+ "revision": {
+  "canonical_revision_id": "crv_0000000000000000000000000001a337",
+  "document_uid": "doc_t1_flow_zh",
+  "source_revision_id": "srv_t1_flow_zh",
+  "request_id": "req_0000000000000000000000000001a337",
+  "adopted_version": "pptx-example@1",
+  "adoption_sequence": 1
+ },
+ "source_files": [
+  {
+   "role": "main",
+   "sha256": "224ff2c14a809d6cb43ea958178f3d8ab4e71dca21f1c86511c0666af98808a6",
+   "size": 37960,
+   "media_type": "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+  }
+ ],
+ "processing": {
+  "profile": "pptx-example@1",
+  "status_rule": "v1",
+  "methods": [
+   {
+    "id": "slide-reading",
+    "version": 1,
+    "components": []
+   },
+   {
+    "id": "table-status",
+    "version": 1,
+    "components": []
+   },
+   {
+    "id": "picture-interpretation",
+    "version": 1,
+    "components": []
+   },
+   {
+    "id": "canonical-mapping",
+    "version": 1,
+    "components": []
+   }
+  ]
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 960.0,
+   "height": 540.0,
+   "image": "aea30b007c94792a07c0516405e0b5d5135c7f07d470277986cf79d2ff3684ad/pages/1.png"
+  },
+  {
+   "page": 2,
+   "width": 960.0,
+   "height": 540.0,
+   "image": "aea30b007c94792a07c0516405e0b5d5135c7f07d470277986cf79d2ff3684ad/pages/2.png"
+  },
+  {
+   "page": 4,
+   "width": 960.0,
+   "height": 540.0,
+   "image": "aea30b007c94792a07c0516405e0b5d5135c7f07d470277986cf79d2ff3684ad/pages/4.png"
+  }
+ ],
+ "blocks": [
+  {
+   "ref": "#/texts/0",
+   "kind": "title",
+   "locators": [
+    {
+     "kind": "pptx",
+     "slide": 1,
+     "bbox": {
+      "l": 206.5,
+      "t": 496.0,
+      "r": 513.5,
+      "b": 448.0
+     }
+    }
+   ],
+   "markdown": "# 文件處理與復原",
+   "text": "文件處理與復原",
+   "role_uncertain": true
+  },
+  {
+   "ref": "#/texts/1",
+   "kind": "list_item",
+   "locators": [
+    {
+     "kind": "pptx",
+     "slide": 1,
+     "bbox": {
+      "l": 46.0,
+      "t": 408.5,
+      "r": 295.0,
+      "b": 371.5
+     }
+    }
+   ],
+   "markdown": "- 處理流程分三段",
+   "text": "處理流程分三段",
+   "role_uncertain": true
+  },
+  {
+   "ref": "#/texts/2",
+   "kind": "list_item",
+   "locators": [
+    {
+     "kind": "pptx",
+     "slide": 1,
+     "bbox": {
+      "l": 79.0,
+      "t": 365.0,
+      "r": 242.0,
+      "b": 332.5
+     }
+    }
+   ],
+   "markdown": "  - 解析與擷取",
+   "text": "解析與擷取",
+   "role_uncertain": true
+  },
+  {
+   "ref": "#/texts/3",
+   "kind": "list_item",
+   "locators": [
+    {
+     "kind": "pptx",
+     "slide": 1,
+     "bbox": {
+      "l": 79.0,
+      "t": 325.0,
+      "r": 214.0,
+      "b": 293.5
+     }
+    }
+   ],
+   "markdown": "  - 品質檢查",
+   "text": "品質檢查",
+   "role_uncertain": true
+  },
+  {
+   "ref": "#/texts/4",
+   "kind": "list_item",
+   "locators": [
+    {
+     "kind": "pptx",
+     "slide": 1,
+     "bbox": {
+      "l": 46.0,
+      "t": 286.0,
+      "r": 326.5,
+      "b": 248.5
+     }
+    }
+   ],
+   "markdown": "- 失敗時通知負責人",
+   "text": "失敗時通知負責人",
+   "role_uncertain": true
+  },
+  {
+   "ref": "#/texts/7",
+   "kind": "section_header",
+   "locators": [
+    {
+     "kind": "pptx",
+     "slide": 2,
+     "bbox": {
+      "l": 229.0,
+      "t": 496.0,
+      "r": 492.5,
+      "b": 448.0
+     }
+    }
+   ],
+   "markdown": "## 發布判定流程",
+   "text": "發布判定流程",
+   "role_uncertain": true
+  },
+  {
+   "ref": "#/pictures/0",
+   "kind": "picture",
+   "locators": [
+    {
+     "kind": "pptx",
+     "slide": 2,
+     "bbox": {
+      "l": 46.5,
+      "t": 422.5,
+      "r": 678.0,
+      "b": 176.5
+     }
+    }
+   ],
+   "markdown": "![](70536499bad4642391135cdd40f020e935dc996ff967b553179471a5fba13041/pictures/s2-1.png)",
+   "image": "70536499bad4642391135cdd40f020e935dc996ff967b553179471a5fba13041/pictures/s2-1.png",
+   "native_text": [
+    {
+     "ref": "#/texts/8",
+     "text": "處理",
+     "role_uncertain": true,
+     "locators": [
+      {
+       "kind": "pptx",
+       "slide": 2,
+       "bbox": {
+        "l": 57.4,
+        "t": 310.1,
+        "r": 92.1,
+        "b": 293.5
+       }
+      }
+     ]
+    },
+    {
+     "ref": "#/texts/9",
+     "text": "品質檢查",
+     "role_uncertain": true,
+     "locators": [
+      {
+       "kind": "pptx",
+       "slide": 2,
+       "bbox": {
+        "l": 270.8,
+        "t": 310.3,
+        "r": 340.6,
+        "b": 293.5
+       }
+      }
+     ]
+    },
+    {
+     "ref": "#/texts/10",
+     "text": "發布",
+     "role_uncertain": true,
+     "locators": [
+      {
+       "kind": "pptx",
+       "slide": 2,
+       "bbox": {
+        "l": 529.7,
+        "t": 404.6,
+        "r": 564.1,
+        "b": 388.1
+       }
+      }
+     ]
+    },
+    {
+     "ref": "#/texts/11",
+     "text": "停止並通知",
+     "role_uncertain": true,
+     "locators": [
+      {
+       "kind": "pptx",
+       "slide": 2,
+       "bbox": {
+        "l": 529.8,
+        "t": 215.8,
+        "r": 617.5,
+        "b": 199.2
+       }
+      }
+     ]
+    },
+    {
+     "ref": "#/texts/12",
+     "text": "通過",
+     "role_uncertain": true,
+     "locators": [
+      {
+       "kind": "pptx",
+       "slide": 2,
+       "bbox": {
+        "l": 419.6,
+        "t": 403.6,
+        "r": 454.5,
+        "b": 387.2
+       }
+      }
+     ]
+    },
+    {
+     "ref": "#/texts/13",
+     "text": "未通過",
+     "role_uncertain": true,
+     "locators": [
+      {
+       "kind": "pptx",
+       "slide": 2,
+       "bbox": {
+        "l": 410.5,
+        "t": 195.0,
+        "r": 463.4,
+        "b": 178.5
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "ref": "#/texts/16",
+   "kind": "notes",
+   "locators": [
+    {
+     "kind": "pptx",
+     "slide": 2
+    }
+   ],
+   "markdown": "",
+   "text": "此圖表示發布判定，不表示處理階段的重試政策。",
+   "role_uncertain": false
+  },
+  {
+   "ref": "#/texts/17",
+   "kind": "section_header",
+   "locators": [
+    {
+     "kind": "pptx",
+     "slide": 4,
+     "bbox": {
+      "l": 273.0,
+      "t": 495.5,
+      "r": 446.0,
+      "b": 448.0
+     }
+    }
+   ],
+   "markdown": "## 聯絡窗口",
+   "text": "聯絡窗口",
+   "role_uncertain": true
+  },
+  {
+   "ref": "#/texts/18",
+   "kind": "list_item",
+   "locators": [
+    {
+     "kind": "pptx",
+     "slide": 4,
+     "bbox": {
+      "l": 46.0,
+      "t": 408.0,
+      "r": 358.5,
+      "b": 372.0
+     }
+    }
+   ],
+   "markdown": "- 平台組：處理與發布",
+   "text": "平台組：處理與發布",
+   "role_uncertain": true
+  },
+  {
+   "ref": "#/texts/19",
+   "kind": "list_item",
+   "locators": [
+    {
+     "kind": "pptx",
+     "slide": 4,
+     "bbox": {
+      "l": 46.0,
+      "t": 362.5,
+      "r": 358.5,
+      "b": 327.0
+     }
+    }
+   ],
+   "markdown": "- 資料組：來源與權限",
+   "text": "資料組：來源與權限",
+   "role_uncertain": true
+  },
+  {
+   "ref": "#/texts/22",
+   "kind": "notes",
+   "locators": [
+    {
+     "kind": "pptx",
+     "slide": 4
+    }
+   ],
+   "markdown": "",
+   "text": "窗口名單每季更新。",
+   "role_uncertain": false
+  }
+ ],
+ "enrichments": [
+  {
+   "item_id": "#/pictures/0/description",
+   "method_ref": {
+    "id": "picture-interpretation",
+    "version": 1
+   },
+   "scope": "item",
+   "origin": "interpretation",
+   "target_refs": [
+    "#/pictures/0"
+   ],
+   "content": "Flowchart: box 處理 has an arrow to box 品質檢查. From 品質檢查 one branch goes up and right, labeled 通過, with an arrow to box 發布. A second branch goes down and right, labeled 未通過, with an arrow to box 停止並通知.",
+   "status": "unverified",
+   "status_reason": ""
+  }
+ ],
+ "limitations": [],
+ "omitted": [
+  {
+   "ref": null,
+   "reason": "HIDDEN_SLIDE",
+   "locators": [
+    {
+     "kind": "pptx",
+     "slide": 3
+    }
+   ]
+  },
+  {
+   "ref": "#/texts/5",
+   "reason": "FURNITURE"
+  },
+  {
+   "ref": "#/texts/6",
+   "reason": "FURNITURE"
+  },
+  {
+   "ref": "#/texts/14",
+   "reason": "FURNITURE"
+  },
+  {
+   "ref": "#/texts/15",
+   "reason": "FURNITURE"
+  },
+  {
+   "ref": "#/texts/20",
+   "reason": "FURNITURE"
+  },
+  {
+   "ref": "#/texts/21",
+   "reason": "FURNITURE"
+  }
+ ],
+ "artifacts": [
+  {
+   "ref": "70536499bad4642391135cdd40f020e935dc996ff967b553179471a5fba13041/pictures/s2-1.png",
+   "kind": "picture_image",
+   "media_type": "image/png",
+   "sha256": "aa9b5a7f755ee16ce1c00622a1f356976aa8f78b0f85860598734c5f304dc9b3",
+   "size": 38333
+  },
+  {
+   "ref": "aea30b007c94792a07c0516405e0b5d5135c7f07d470277986cf79d2ff3684ad/pages/1.png",
+   "kind": "page_image",
+   "media_type": "image/png",
+   "sha256": "f69ab76a10036701a3ed16cf6da3966fea4332f6dd95478ebf0bef46e19470df",
+   "size": 70911
+  },
+  {
+   "ref": "aea30b007c94792a07c0516405e0b5d5135c7f07d470277986cf79d2ff3684ad/pages/2.png",
+   "kind": "page_image",
+   "media_type": "image/png",
+   "sha256": "5ea085adb620fc0bebb332e9b58359e4e24e8bd42e42a5ca5de92a92e8c978ef",
+   "size": 67256
+  },
+  {
+   "ref": "aea30b007c94792a07c0516405e0b5d5135c7f07d470277986cf79d2ff3684ad/pages/4.png",
+   "kind": "page_image",
+   "media_type": "image/png",
+   "sha256": "70beebc788db615dd3309675993376e5e6b3360ef1470d51915fe139fe989398",
+   "size": 59321
+  }
+ ]
+}

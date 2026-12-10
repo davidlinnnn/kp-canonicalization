@@ -1,0 +1,424 @@
+{
+ "schema": "canonical-content/v1",
+ "revision": {
+  "canonical_revision_id": "crv_0000000000000000000000000000b316",
+  "document_uid": "doc_runbook",
+  "source_revision_id": "srv_runbook",
+  "request_id": "req_0000000000000000000000000000b316",
+  "adopted_version": "markdown-example@1",
+  "adoption_sequence": 1
+ },
+ "source_files": [
+  {
+   "role": "main",
+   "sha256": "ff5d4fbcd65441d34427478b110fecbc2149dc48c7bfaff798f673d2a147e20b",
+   "size": 865,
+   "media_type": "text/markdown"
+  },
+  {
+   "role": "attachment",
+   "sha256": "ad03defcdbbd952c15521c1c93d1a3f796657e40ca7fbe5f4776f149e14f14d8",
+   "size": 77,
+   "media_type": "image/png"
+  }
+ ],
+ "processing": {
+  "profile": "markdown-example@1",
+  "status_rule": "v1",
+  "methods": [
+   {
+    "id": "canonical-mapping",
+    "version": 1,
+    "components": []
+   }
+  ]
+ },
+ "pages": [],
+ "blocks": [
+  {
+   "ref": "#/texts/0",
+   "kind": "title",
+   "locators": [
+    {
+     "kind": "markdown",
+     "line_start": 6,
+     "line_end": 6
+    }
+   ],
+   "text": "Restore a projection store",
+   "role_uncertain": false,
+   "markdown": "# Restore a projection store"
+  },
+  {
+   "ref": "#/texts/1",
+   "kind": "text",
+   "locators": [
+    {
+     "kind": "markdown",
+     "line_start": 10,
+     "line_end": 11
+    }
+   ],
+   "text": "This runbook restores a projection's store after a lost write. See the projection owner guide and the recovery order.",
+   "role_uncertain": false,
+   "markdown": "This runbook restores a projection's store after a lost write. See the\n[projection owner guide](https://example.com/guide) and the [recovery order](https://example.com/recovery-order)."
+  },
+  {
+   "ref": "#/texts/2",
+   "kind": "section_header",
+   "locators": [
+    {
+     "kind": "markdown",
+     "line_start": 13,
+     "line_end": 13
+    }
+   ],
+   "text": "Steps",
+   "role_uncertain": false,
+   "markdown": "## Steps"
+  },
+  {
+   "ref": "#/texts/3",
+   "kind": "list_item",
+   "locators": [
+    {
+     "kind": "markdown",
+     "line_start": 15,
+     "line_end": 15
+    }
+   ],
+   "text": "Stop the consumer.",
+   "role_uncertain": false,
+   "markdown": "1. Stop the consumer."
+  },
+  {
+   "ref": "#/texts/4",
+   "kind": "list_item",
+   "locators": [
+    {
+     "kind": "markdown",
+     "line_start": 16,
+     "line_end": 16
+    }
+   ],
+   "text": "Scale the deployment to zero.",
+   "role_uncertain": false,
+   "markdown": "   1. Scale the deployment to zero.",
+   "parent": "#/texts/3"
+  },
+  {
+   "ref": "#/texts/5",
+   "kind": "list_item",
+   "locators": [
+    {
+     "kind": "markdown",
+     "line_start": 17,
+     "line_end": 17
+    }
+   ],
+   "text": "Wait until no pod is Running.",
+   "role_uncertain": false,
+   "markdown": "   2. Wait until no pod is `Running`.",
+   "parent": "#/texts/3"
+  },
+  {
+   "ref": "#/texts/6",
+   "kind": "list_item",
+   "locators": [
+    {
+     "kind": "markdown",
+     "line_start": 18,
+     "line_end": 18
+    }
+   ],
+   "text": "Restore the store:",
+   "role_uncertain": false,
+   "markdown": "2. Restore the store:"
+  },
+  {
+   "ref": "#/texts/7",
+   "kind": "code",
+   "locators": [
+    {
+     "kind": "markdown",
+     "line_start": 20,
+     "line_end": 22
+    }
+   ],
+   "text": "kp-restore --build \"$BUILD_ID\" --to latest",
+   "role_uncertain": false,
+   "markdown": "   ```sh\n   kp-restore --build \"$BUILD_ID\" --to latest\n   ```",
+   "parent": "#/texts/6"
+  },
+  {
+   "ref": "#/texts/8",
+   "kind": "list_item",
+   "locators": [
+    {
+     "kind": "markdown",
+     "line_start": 24,
+     "line_end": 24
+    }
+   ],
+   "text": "Start the consumer and check its report:",
+   "role_uncertain": false,
+   "markdown": "3. Start the consumer and check its report:"
+  },
+  {
+   "ref": "#/pictures/0",
+   "kind": "picture",
+   "locators": [
+    {
+     "kind": "markdown",
+     "line_start": 25,
+     "line_end": 25
+    }
+   ],
+   "parent": "#/texts/8",
+   "image": "822a9d7648a490c94451e832c6a7dea3a9b2dda040874141a46dcb986c9d11eb/attachments/ad03defcdbbd952c15521c1c93d1a3f796657e40ca7fbe5f4776f149e14f14d8.png",
+   "native_text": [],
+   "alt": "Report fields",
+   "source_target": "assets/report.png",
+   "title": "The report after a restore",
+   "markdown": "   ![Report fields](822a9d7648a490c94451e832c6a7dea3a9b2dda040874141a46dcb986c9d11eb/attachments/ad03defcdbbd952c15521c1c93d1a3f796657e40ca7fbe5f4776f149e14f14d8.png)"
+  },
+  {
+   "ref": "#/texts/9",
+   "kind": "list_item",
+   "locators": [
+    {
+     "kind": "markdown",
+     "line_start": 26,
+     "line_end": 26
+    }
+   ],
+   "text": "halted_at is empty.",
+   "role_uncertain": false,
+   "markdown": "   - `halted_at` is empty.",
+   "parent": "#/texts/8"
+  },
+  {
+   "ref": "#/texts/10",
+   "kind": "list_item",
+   "locators": [
+    {
+     "kind": "markdown",
+     "line_start": 27,
+     "line_end": 27
+    }
+   ],
+   "text": "The cursor moved past the gap.",
+   "role_uncertain": false,
+   "markdown": "   - The cursor moved past the gap.",
+   "parent": "#/texts/8"
+  },
+  {
+   "ref": "#/texts/11",
+   "kind": "section_header",
+   "locators": [
+    {
+     "kind": "markdown",
+     "line_start": 29,
+     "line_end": 29
+    }
+   ],
+   "text": "Limits",
+   "role_uncertain": false,
+   "markdown": "## Limits"
+  },
+  {
+   "ref": "#/tables/0",
+   "kind": "table",
+   "locators": [
+    {
+     "kind": "markdown",
+     "line_start": 31,
+     "line_end": 34
+    }
+   ],
+   "grid": {
+    "num_rows": 3,
+    "num_cols": 3,
+    "cells": [
+     {
+      "row": 0,
+      "col": 0,
+      "row_span": 1,
+      "col_span": 1,
+      "text": "Setting",
+      "column_header": true,
+      "row_header": false
+     },
+     {
+      "row": 0,
+      "col": 1,
+      "row_span": 1,
+      "col_span": 1,
+      "text": "Default",
+      "column_header": true,
+      "row_header": false
+     },
+     {
+      "row": 0,
+      "col": 2,
+      "row_span": 1,
+      "col_span": 1,
+      "text": "Unit",
+      "column_header": true,
+      "row_header": false
+     },
+     {
+      "row": 1,
+      "col": 0,
+      "row_span": 1,
+      "col_span": 1,
+      "text": "restore timeout",
+      "column_header": false,
+      "row_header": false
+     },
+     {
+      "row": 1,
+      "col": 1,
+      "row_span": 1,
+      "col_span": 1,
+      "text": "30",
+      "column_header": false,
+      "row_header": false
+     },
+     {
+      "row": 1,
+      "col": 2,
+      "row_span": 1,
+      "col_span": 1,
+      "text": "min",
+      "column_header": false,
+      "row_header": false
+     },
+     {
+      "row": 2,
+      "col": 0,
+      "row_span": 1,
+      "col_span": 1,
+      "text": "retries",
+      "column_header": false,
+      "row_header": false
+     },
+     {
+      "row": 2,
+      "col": 1,
+      "row_span": 1,
+      "col_span": 1,
+      "text": "2",
+      "column_header": false,
+      "row_header": false
+     },
+     {
+      "row": 2,
+      "col": 2,
+      "row_span": 1,
+      "col_span": 1,
+      "text": "count",
+      "column_header": false,
+      "row_header": false
+     }
+    ]
+   },
+   "markdown": "| Setting | Default | Unit |\n|---|---:|---|\n| restore timeout | 30 | min |\n| retries | 2 | count |"
+  },
+  {
+   "ref": "#/pictures/1",
+   "kind": "picture",
+   "locators": [
+    {
+     "kind": "markdown",
+     "line_start": 36,
+     "line_end": 36
+    }
+   ],
+   "image": null,
+   "native_text": [],
+   "alt": "Recovery timeline",
+   "source_target": "https://example.com/timeline.png",
+   "markdown": "![Recovery timeline](https://example.com/timeline.png)"
+  }
+ ],
+ "enrichments": [
+  {
+   "item_id": "picture-ocr:#/pictures/0",
+   "method_ref": {
+    "id": "picture-ocr",
+    "version": 1
+   },
+   "scope": "item",
+   "origin": "reconstruction",
+   "target_refs": [
+    "#/pictures/0"
+   ],
+   "content": "halted_at  cursor",
+   "status": "unverified",
+   "status_reason": ""
+  }
+ ],
+ "limitations": [
+  {
+   "code": "REMOTE_IMAGE_NOT_CAPTURED",
+   "scope": "document",
+   "detail": "lines 36"
+  }
+ ],
+ "omitted": [
+  {
+   "ref": null,
+   "reason": "FRONT_MATTER",
+   "locators": [
+    {
+     "kind": "markdown",
+     "line_start": 1,
+     "line_end": 4
+    }
+   ]
+  },
+  {
+   "ref": null,
+   "reason": "HTML_COMMENT",
+   "locators": [
+    {
+     "kind": "markdown",
+     "line_start": 8,
+     "line_end": 8
+    }
+   ]
+  },
+  {
+   "ref": null,
+   "reason": "LINK_DEFINITION",
+   "locators": [
+    {
+     "kind": "markdown",
+     "line_start": 38,
+     "line_end": 38
+    }
+   ]
+  },
+  {
+   "ref": null,
+   "reason": "THEMATIC_BREAK",
+   "locators": [
+    {
+     "kind": "markdown",
+     "line_start": 40,
+     "line_end": 40
+    }
+   ]
+  }
+ ],
+ "artifacts": [
+  {
+   "ref": "822a9d7648a490c94451e832c6a7dea3a9b2dda040874141a46dcb986c9d11eb/attachments/ad03defcdbbd952c15521c1c93d1a3f796657e40ca7fbe5f4776f149e14f14d8.png",
+   "kind": "picture_image",
+   "media_type": "image/png",
+   "sha256": "ad03defcdbbd952c15521c1c93d1a3f796657e40ca7fbe5f4776f149e14f14d8",
+   "size": 77
+  }
+ ]
+}
