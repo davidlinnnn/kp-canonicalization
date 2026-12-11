@@ -6,12 +6,18 @@ KP_ADMISSION_URL, the platform API that takes status reports, and KP_ADMISSION_T
 from a Secret, the credential admission registered for canonical processing (#97), sent as
 `Authorization: Bearer`, which only the orchestration worker needs (without the token, reports
 carry no Authorization header, as tools/fake_admission takes them); KP_VLM_BASE_URL and
-KP_VLM_API_KEY, the OpenAI-compatible VLM endpoint, which only the vlm worker needs (the model
-comes from the profile);
+KP_VLM_API_KEY, the OpenAI-compatible VLM endpoint, which only the vlm worker needs;
 KP_SUMMARY_BASE_URL and KP_SUMMARY_API_KEY, the OpenAI-compatible endpoint of the Document
-Summary's model, which only the summary worker needs (the model comes from the profile);
+Summary's model, which only the summary worker needs;
 KP_D3_BASE_URL and KP_D3_API_KEY, the root of the d3 decision model's System One service and
-its bearer key, which only the d3 worker needs (the model comes from the d3-check package).
+its bearer key, which only the d3 worker needs. KP_VLM_MODEL, KP_SUMMARY_MODEL and KP_D3_MODEL,
+each optional and read only by that service's worker, are the served model name, the model name
+every request to that service carries (#562); unset or empty, it is the Processing Profile's:
+for vlm and summary the text after the first "/" of the component, for d3 the name d3-check's
+request carries. The name enters no reuse key and no record. A worker whose variable has
+surrounding whitespace, or a non-printable character anywhere (control characters, full-width or
+no-break space, zero-width characters), exits 2 naming the variable; each logs the name it sends
+and its source at start (served_model).
 Without its API_KEY a service's requests carry no Authorization header. KP_VLM_HEADERS,
 KP_SUMMARY_HEADERS and KP_D3_HEADERS, each optional and mounted from a Secret, are a JSON object
 of fixed header names to values, such as {"X-Policy-Token": "..."}, sent on every request to
@@ -49,7 +55,14 @@ from temporalio.runtime import Runtime as TemporalRuntime
 from kp_canonicalization.ports.inference import Bounded, OpenAIChat, SystemOne
 from kp_canonicalization.ports.object_store import S3ObjectStore
 from kp_canonicalization.ports.status_reporter import HttpStatusReporter
-from kp_canonicalization.profile import ProfileError, family, latest_profile, load_profile
+from kp_canonicalization.profile import (
+    ProcessingProfile,
+    ProfileError,
+    Service,
+    family,
+    latest_profile,
+    load_profile,
+)
 from kp_canonicalization.settings import ENV as SETTINGS_ENV
 from kp_canonicalization.settings import SettingsError, load_settings
 from kp_canonicalization.stages import Ports, Runtime
@@ -231,6 +244,50 @@ def service_headers(service: str) -> httpx.Headers:
     return headers
 
 
+SERVICES = ("vlm", "summary", "d3")
+
+
+def model_setting(service: str) -> str | None:
+    """KP_<SERVICE>_MODEL, the served model name every request to service carries in place of the
+    Processing Profile's (#562), or None when it is unset or empty. Raises ValueError naming the
+    variable when the value has surrounding whitespace or a non-printable character anywhere
+    (str.isprintable): such a name is a typo, and the service would refuse every request."""
+    variable = f"KP_{service.upper()}_MODEL"
+    value = os.environ.get(variable, "")
+    if value != value.strip() or not value.isprintable():
+        raise ValueError(
+            f"{variable} must be a served model name without surrounding whitespace or a "
+            "non-printable character (control characters, full-width or no-break space, "
+            "zero-width characters)"
+        )
+    return value or None
+
+
+def served_model(
+    service: Service, profile: ProcessingProfile, setting: str | None
+) -> dict[str, Any]:
+    """The served model name requests to service carry and where it comes from, as the worker logs
+    it at start: {"service", "model", "model_source": "deployment" (setting) or "profile" (the
+    Processing Profile),
+    "component": the component the profile declares, which results record whatever is sent}.
+    The profile's name is enrich_vlm.model's for vlm and summary; for d3 the MODEL that its
+    Quality Check package's request carries, and None with the component when it lists none."""
+    from kp_canonicalization.stages import enrich_vlm
+
+    if service == "d3":
+        method = profile.quality_check
+        named = getattr(method.package, "MODEL", None) if method else None
+    else:
+        named = enrich_vlm.model(profile, service)
+        method = next(m for m in profile.methods.values() if m.service == service)
+    return {
+        "service": service,
+        "model": setting or named,
+        "model_source": "deployment" if setting else "profile",
+        "component": ",".join(method.components) if method else None,
+    }
+
+
 async def run_worker(
     queue: Queue,
     profile_path: Path | None,
@@ -256,7 +313,8 @@ async def run_worker(
         print("KP_D3_BASE_URL is required for the d3 worker", file=sys.stderr)
         return 2
     try:
-        headers = service_headers(queue) if queue in ("vlm", "summary", "d3") else httpx.Headers()
+        headers = service_headers(queue) if queue in SERVICES else httpx.Headers()
+        setting = model_setting(queue) if queue in SERVICES else None
     except ValueError as exc:
         print(exc, file=sys.stderr)
         return 2
@@ -285,9 +343,9 @@ async def run_worker(
     except SettingsError as exc:
         print(exc, file=sys.stderr)
         return 2
+    served = served_model(queue, profile, setting) if queue in SERVICES else {}
     from kp_canonicalization import metrics
     from kp_canonicalization.families import make_worker
-    from kp_canonicalization.stages import enrich_vlm
 
     log_json_lines()
     if metrics_port is not None:
@@ -310,6 +368,9 @@ async def run_worker(
     )
     # A limit a Source meets (preflight) is the deployment's now: the log says which is in force.
     log.info("settings in force: %s", json.dumps(settings, sort_keys=True))
+    if served:
+        # The component labels the results; the endpoint sees this name (#562).
+        log.info("model name sent to %s: %s", queue, served["model"], extra={"correlation": served})
     token = os.environ.get("KP_ADMISSION_TOKEN")
     if queue == "orchestration" and not token:
         log.warning("KP_ADMISSION_TOKEN is not set: status reports carry no credential")
@@ -324,20 +385,20 @@ async def run_worker(
         vlm = summary = d3 = None
         if queue == "vlm":
             deadline = runtime.settings["vlm_request_deadline_s"]
-            vlm = OpenAIChat(external_http, vlm_url or "", headers,
-                             enrich_vlm.model(runtime.profile), deadline["connect"],
-                             deadline["total"])  # fmt: skip
+            vlm = OpenAIChat(external_http, vlm_url or "", headers, served["model"],
+                             deadline["connect"], deadline["total"])  # fmt: skip
         if queue == "summary":
             deadline = settings["summary_request_deadline_s"]
             # #155: a chunk's calls run in parallel, so slots alone do not bound the requests.
             summary = Bounded(OpenAIChat(external_http, summary_url or "", headers,
-                                         enrich_vlm.model(runtime.profile, "summary"),
-                                         deadline["connect"], deadline["total"]),
+                                         served["model"], deadline["connect"],
+                                         deadline["total"]),
                               settings["summary_requests_per_worker"])  # fmt: skip
         if queue == "d3":
             deadline = runtime.settings["d3_request_deadline_s"]
+            # Unset, d3-check's request goes as it built it, naming its own model.
             d3 = SystemOne(external_http, d3_url or "", headers, deadline["connect"],
-                           deadline["total"])  # fmt: skip
+                           deadline["total"], model=setting)  # fmt: skip
         ports = Ports(store, reporter, vlm=vlm, summary=summary, d3=d3)
         client = await connect(temporal_runtime)
         worker = await make_worker(

@@ -213,8 +213,8 @@ emphasis marker (`*`, `_`) or a backslash escape is taken as Markdown syntax and
 inside a container loses that container's indentation and quote markers before it gets the
 prefixes above; its own indentation stays, so an indented code block is still one.
 
-The profile reads an attachment as an image when its declared media type is, in any letter
-case, `image/png`, `image/jpeg`, `image/gif` (the first frame) or `image/webp`. A picture whose attachment has
+The profile reads an attachment as an image when its media type, in its matching form
+(admission spec §6.1 rule 2), is `image/png`, `image/jpeg`, `image/gif` (the first frame) or `image/webp`. A picture whose attachment has
 another media type is not captured: its `image` is `null` and `source_target` holds its target
 (the `image` row; document limitation `IMAGE_FORMAT_NOT_SUPPORTED`, §3.5).
 

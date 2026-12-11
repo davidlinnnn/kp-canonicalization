@@ -10,6 +10,12 @@
 #   --build-arg UV_IMAGE=...      the image uv is copied from
 #   --build-arg PYPI_URL=...      a mirror of https://pypi.org/simple
 #   --build-arg TORCH_URL=...     a mirror of https://download.pytorch.org/whl/cpu
+#   --build-arg DEBIAN_URL=...           a mirror of http://deb.debian.org/debian, and
+#   --build-arg DEBIAN_SECURITY_URL=...  of http://deb.debian.org/debian-security, for the apt
+#     step; each replaces that line of the base image's debian.sources (deb822, as the default
+#     image has). The build fails when the line is not there, when the URL holds &, | or a
+#     backslash, and, with either given, when apt cannot read any source. Unset, the base image's
+#     own sources are used. A mirror URL stays in the image's sources and history: no credentials.
 # Three layers change at their own pace, so a release that changes only our code adds only the
 # last: the locked packages (deps), the weights (weights), our packages (build, the files the
 # project's install added to the venv).
@@ -50,8 +56,23 @@ COPY weights /tmp/weights
 RUN PYTHONPATH=/tmp/checker python /tmp/assemble-weights.py /tmp/weights /models
 
 FROM ${PYTHON_IMAGE}
+ARG DEBIAN_URL=""
+ARG DEBIAN_SECURITY_URL=""
 # opencv-python (from rapidocr) links against X and GL even when nothing is displayed.
-RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 libxcb1 \
+# A given mirror replaces its URIs line; then a source apt cannot read fails the build, where plain
+# apt-get update only warns.
+RUN sources=/etc/apt/sources.list.d/debian.sources && update="apt-get update" \
+    && mirror() { \
+      case "$2" in *'&'* | *'|'* | *'\'*) echo "$1 must not contain &, | or a backslash" >&2; \
+        return 1;; esac; \
+      grep -q "^URIs: http://deb.debian.org/$3\$" $sources \
+        || { echo "$1: $sources has no URIs: http://deb.debian.org/$3 line" >&2; return 1; }; \
+      sed -i "s|^URIs: http://deb.debian.org/$3\$|URIs: $2|" $sources \
+        && update="apt-get update --error-on=any"; } \
+    && { [ -z "$DEBIAN_URL" ] || mirror DEBIAN_URL "$DEBIAN_URL" debian; } \
+    && { [ -z "$DEBIAN_SECURITY_URL" ] \
+      || mirror DEBIAN_SECURITY_URL "$DEBIAN_SECURITY_URL" debian-security; } \
+    && $update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 libxcb1 \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=deps /app/.venv /app/.venv
 COPY --from=weights /models /models

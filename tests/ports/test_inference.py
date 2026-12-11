@@ -242,6 +242,23 @@ async def test_system_one_posts_the_request_as_given_with_the_headers():
     assert answer.usage == {"input_tokens": 591, "output_tokens": 0}
 
 
+async def test_system_one_with_a_model_sends_it_in_place_of_the_requests():
+    """#562: a deployment's served model name replaces the one the method's request names."""
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(json.loads(request.content))
+        return httpx.Response(200, content=json.dumps(SYSTEM_ONE_REPLY).encode())
+
+    client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    sender = SystemOne(client, D3_BASE, HEADERS, 5, 60, model="<served model name>")
+
+    await sender.complete(SYSTEM_ONE_REQUEST)
+
+    assert seen == [{**SYSTEM_ONE_REQUEST, "model": "<served model name>"}]
+    assert SYSTEM_ONE_REQUEST["model"] == "vllm-sr/d3-mini"  # the caller's request is untouched
+
+
 @pytest.mark.parametrize(
     ("status", "body", "reason"),
     [

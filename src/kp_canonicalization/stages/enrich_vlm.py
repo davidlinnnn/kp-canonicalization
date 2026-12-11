@@ -328,7 +328,9 @@ class Sends:
         {n}.json, n = 1, 2, ... per directory, after the highest taken. Written write-once before
         the send:
             {"item_id", "method": method_ref, "attempt": n,
-             "params_digest": sha256 of the request body's compact sorted-key JSON,
+             "params_digest": sha256 of the request body's compact sorted-key JSON (the
+                              method's request, before a transport adds or replaces the
+                              served model name),
              "sent_at": RFC 3339 UTC}
         rewritten after it with the same fields plus
             {"result": "ok" | "unavailable" | "invalid" | "refused", "reason": str | None,

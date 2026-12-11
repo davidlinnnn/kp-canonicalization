@@ -45,8 +45,9 @@ class RequestRejected(Exception):
 class InferenceTransport(Protocol):
     async def complete(self, request: dict[str, Any]) -> Completion:
         """Send one request body of the service's contract (for chat completions: messages,
-        response_format, ...; without "model", which the transport adds) to the one endpoint
-        the transport was built for, and return the answer. Raises ServiceUnavailable or
+        response_format, ...; without "model", which the transport adds; a System One request
+        names its model, which a transport built with a served name replaces) to the one
+        endpoint the transport was built for, and return the answer. Raises ServiceUnavailable or
         RequestRejected; nothing else escapes."""
         ...
 
@@ -150,7 +151,8 @@ def chat_completion(body: bytes) -> Completion:
 class SystemOne:
     """POST {base_url}/v1/systemone with the request as given and headers: the System One
     service of a d3 decision model, as vLLM Semantic Router's Engine mode and the model package's
-    d3_server.py serve it. The request names its own model.
+    d3_server.py serve it. The request names its own model; given model (the deployment's served
+    name, #562) replaces that name in the body sent, without changing the caller's request.
 
     Deadline, redirects and status mapping are OpenAIChat's. A 2xx JSON object holding an
     "answers" object -> Completion with content = the body as text, model and usage from the
@@ -164,17 +166,19 @@ class SystemOne:
         headers: Mapping[str, str],
         connect_s: float,
         total_s: float,
+        *,
+        model: str | None = None,
     ) -> None:
         self.client = client
         self.url = f"{base_url.rstrip('/')}/v1/systemone"
         self.headers = headers
         self.connect_s = connect_s
         self.total_s = total_s
+        self.model = model
 
     async def complete(self, request: dict[str, Any]) -> Completion:
-        body = await _post(
-            self.client, self.url, self.headers, request, self.connect_s, self.total_s
-        )
+        sent = request if self.model is None else {**request, "model": self.model}
+        body = await _post(self.client, self.url, self.headers, sent, self.connect_s, self.total_s)
         try:
             data = json.loads(body)
             if not isinstance(data["answers"], dict):

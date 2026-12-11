@@ -1,12 +1,27 @@
+import dataclasses
+import functools
+import hashlib
 import json
 import logging
 import re
 import sys
+from types import SimpleNamespace
 
+import httpx
 import pytest
 
+from kp_canonicalization import cli, families
 from kp_canonicalization.cli import JsonFormatter, main, service_headers
-from kp_canonicalization.profile import latest_profile
+from kp_canonicalization.identity import canonical_json
+from kp_canonicalization.methods import InventoryItem, d3_check
+from kp_canonicalization.ports.inference import RequestRejected, completion
+from kp_canonicalization.ports.object_store import DictObjectStore
+from kp_canonicalization.profile import latest_profile, load_profile
+from kp_canonicalization.stages import EnrichInput, InventoryRef, OutcomeRef
+from kp_canonicalization.stages.enrich_vlm import send_items
+from tests import summary, test_d3_check
+from tests.d3 import system_one
+from tests.vlm import CANNED
 
 
 def test_profile_prints_every_method_identity(capsys):
@@ -210,3 +225,256 @@ def test_workflow_logs_carry_the_request_id_and_extra_correlation_ids():
         "request_id": "req_1", "attempt_id": "run_1",
         "document_uid": "doc_1", "trace_id": "4bf92f3577b34da6",
     }  # fmt: skip
+
+
+# --- #562: the model name each service is sent -------------------------------------------------
+
+SERVED = "<served model name>"
+PROFILE_NAMES = {"vlm": "Qwen3.8-27B", "summary": "Qwen3.8-27B", "d3": d3_check.MODEL}
+COMPONENTS = {
+    "vlm": "company-vlm/Qwen3.8-27B",
+    "summary": "company-vlm/Qwen3.8-27B",
+    "d3": "company-d3/vllm-sr/d3-mini@bd0090dd",
+}
+CHAT = {"messages": [{"role": "user", "content": "Summarize."}]}
+
+
+class Stop(Exception):
+    """Ends the worker command where it would start polling."""
+
+
+def d3_request() -> dict:
+    """The body d3-check@1 builds for a formula's check item."""
+    return d3_check.request(
+        test_d3_check.ITEM, [test_d3_check.png(), test_d3_check.record("formula@1")]
+    )
+
+
+def endpoint(accepts: str, seen: list[httpx.Request]) -> httpx.MockTransport:
+    """A model service that serves only the model named accepts: 404, as vLLM answers an unknown
+    model, for any other; the chat answer fits the request's schema when it names a method."""
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        body = json.loads(request.content)
+        if body.get("model") != accepts:
+            return httpx.Response(404, json={"error": {"message": "model not found"}})
+        if request.url.path.endswith("/v1/systemone"):
+            return httpx.Response(200, content=system_one(body, 0.9).body)
+        schema = body.get("response_format", {}).get("json_schema", {}).get("name")
+        if schema and request.url.host == "summary.test":  # the DEV fake answers each step
+            return httpx.Response(200, content=completion(json.dumps(summary.answer(body))).body)
+        return httpx.Response(200, content=completion(json.dumps(CANNED.get(schema, {}))).body)
+
+    return httpx.MockTransport(handle)
+
+
+def in_worker(monkeypatch, queue, model, accepts, use, deployment=None) -> list[httpx.Request]:
+    """Run `kp-canonicalization worker --queue <queue>` on the bundled profile of deployment
+    (paper-pdf@1 when None), with KP_<SERVICE>_MODEL set to model (unset when None), up to its
+    Temporal worker; there run
+    use(ports, runtime), the ports and runtime the command built, instead of polling. Its model
+    service accepts only the name accepts. Returns the requests that service saw."""
+    variable = f"KP_{queue.upper()}"
+    for name in ("MODEL", "API_KEY", "HEADERS"):
+        monkeypatch.delenv(f"{variable}_{name}", raising=False)
+    monkeypatch.delenv("TEMPORAL_DEPLOYMENT_NAME", raising=False)
+    if deployment:
+        monkeypatch.setenv("TEMPORAL_DEPLOYMENT_NAME", deployment)
+    monkeypatch.delenv("KP_CANONICALIZATION_SETTINGS", raising=False)
+    monkeypatch.setenv(f"{variable}_BASE_URL", f"http://{queue}.test/v1")
+    if model is not None:
+        monkeypatch.setenv(f"{variable}_MODEL", model)
+    seen: list[httpx.Request] = []
+    client = functools.partial(httpx.AsyncClient, transport=endpoint(accepts, seen))
+    monkeypatch.setattr(httpx, "AsyncClient", client)
+    monkeypatch.setattr(cli.S3ObjectStore, "from_env", lambda: SimpleNamespace(bucket="kp-dev"))
+
+    async def connect(*args, **kwargs):
+        return None
+
+    async def make_worker(client, ports, runtime, *args, **kwargs):
+        await use(ports, runtime)
+        raise Stop
+
+    monkeypatch.setattr(cli, "connect", connect)
+    monkeypatch.setattr(families, "make_worker", make_worker)
+    with pytest.raises(Stop):
+        main(["worker", "--queue", queue])
+    return seen
+
+
+def request_for(queue: str) -> dict:
+    return d3_request() if queue == "d3" else CHAT
+
+
+async def send_one(queue: str, ports) -> None:
+    await getattr(ports, queue).complete(request_for(queue))
+
+
+@pytest.mark.parametrize("queue", ["vlm", "summary", "d3"])
+@pytest.mark.parametrize("model", [SERVED, None, ""])
+def test_each_service_sends_the_deployments_model_name_or_else_todays_request(
+    monkeypatch, root_logging, queue, model
+):
+    """Set, every request carries the deployment's name; unset or empty, the bytes of today's
+    request: the profile's name added to a chat request, d3-check's request as it built it."""
+    accepts = model or PROFILE_NAMES[queue]
+
+    (sent,) = in_worker(
+        monkeypatch, queue, model, accepts, lambda ports, runtime: send_one(queue, ports)
+    )
+
+    request = request_for(queue)
+    expected = request if queue == "d3" and not model else {**request, "model": accepts}
+    assert sent.content == httpx.Request("POST", sent.url, json=expected).content
+    assert json.loads(sent.content)["model"] == accepts
+
+
+@pytest.mark.parametrize("queue", ["vlm", "summary"])
+@pytest.mark.parametrize("model", [SERVED, None])
+def test_a_markdown_worker_sends_the_deployments_model_name_or_else_the_profiles(
+    monkeypatch, root_logging, queue, model
+):
+    """markdown@1's vlm and summary workers take the variable the same way (#562)."""
+    accepts = model or PROFILE_NAMES[queue]
+    loaded = []
+
+    async def use(ports, runtime):
+        loaded.append(runtime.profile.id)
+        await send_one(queue, ports)
+
+    seen = in_worker(monkeypatch, queue, model, accepts, use, "markdown-1")
+
+    assert loaded == ["markdown@1"]
+    assert [json.loads(sent.content)["model"] for sent in seen] == [accepts]
+
+
+@pytest.mark.parametrize("queue", ["vlm", "summary", "d3"])
+def test_a_service_that_serves_only_the_profiles_name_rejects_the_deployments(
+    monkeypatch, root_logging, queue
+):
+    """Negative control: the stand-in service sees a name it does not serve."""
+    with pytest.raises(RequestRejected) as caught:
+        in_worker(monkeypatch, queue, SERVED, PROFILE_NAMES[queue],
+                  lambda ports, runtime: send_one(queue, ports))  # fmt: skip
+
+    assert caught.value.status == 404
+
+
+@pytest.mark.parametrize("queue", ["vlm", "summary", "d3"])
+@pytest.mark.parametrize("model", [SERVED, None])
+def test_the_worker_logs_the_name_it_sends_and_where_it_comes_from(
+    monkeypatch, root_logging, capsys, queue, model
+):
+    async def nothing(ports, runtime):
+        pass
+
+    in_worker(monkeypatch, queue, model, "", nothing)
+
+    lines = [json.loads(line) for line in capsys.readouterr().err.splitlines()]
+    (line,) = [line for line in lines if line["message"].startswith("model name sent to")]
+    assert {k: line[k] for k in ("service", "model", "model_source", "component")} == {
+        "service": queue,
+        "model": model or PROFILE_NAMES[queue],
+        "model_source": "deployment" if model else "profile",
+        "component": COMPONENTS[queue],
+    }
+    assert line["message"] == f"model name sent to {queue}: {model or PROFILE_NAMES[queue]}"
+
+
+@pytest.mark.parametrize(
+    "value",
+    [" name", "name\n", " ", "na\tme", "na　me", "name ", "​name"],
+    ids=["space", "newline", "blank", "tab", "full-width-space", "no-break-space", "zero-width"],
+)
+def test_a_served_model_name_with_surrounding_whitespace_or_a_non_printable_character_exits_2(
+    monkeypatch, capsys, value
+):
+    monkeypatch.setenv("KP_VLM_BASE_URL", "http://vlm.invalid")
+    monkeypatch.setenv("KP_VLM_MODEL", value)
+
+    assert main(["worker", "--queue", "vlm"]) == 2
+    assert "KP_VLM_MODEL" in capsys.readouterr().err
+
+
+def test_another_services_model_name_is_not_read(monkeypatch, root_logging):
+    monkeypatch.setenv("KP_D3_MODEL", " not read by the vlm worker")
+
+    in_worker(monkeypatch, "vlm", None, PROFILE_NAMES["vlm"],
+              lambda ports, runtime: send_one("vlm", ports))  # fmt: skip
+
+
+async def put(store: DictObjectStore, name: str, data: bytes) -> dict[str, str]:
+    await store.put_if_absent(name, data)
+    return {"ref": name, "sha256": hashlib.sha256(data).hexdigest()}
+
+
+BOX = {"l": 1.0, "t": 2.0, "r": 3.0, "b": 4.0, "coord_origin": "BOTTOMLEFT"}
+
+
+async def one_item(queue: str, store: DictObjectStore) -> InventoryItem:
+    """A picture-interpretation item (vlm) or a formula's d3-check item (d3), inputs in store."""
+    if queue == "vlm":
+        refs = [await put(store, f"in/{n}.png", test_d3_check.png(8 * n, 8)) for n in (1, 2)]
+        method = "picture-interpretation"
+        return {"item_id": f"{method}:#/pictures/0", "method": method, "target_ref": "#/pictures/0",
+                "page": 1, "bbox": BOX, "input_refs": refs}  # fmt: skip
+    refs = [await put(store, "in/crop.png", test_d3_check.png()),
+            await put(store, "in/outcome.json", test_d3_check.record("formula@1"))]  # fmt: skip
+    return {**test_d3_check.ITEM, "input_refs": refs}
+
+
+async def summarized(store: DictObjectStore, ports, runtime) -> OutcomeRef:
+    """The Document Summary of a two-section assembly (no PDF parse), through the summary
+    Activities in workflow order."""
+    sections = summary.outlined([(1, "Intro", 2000), (1, "Method", 2000)])
+    assembly = await put(store, "in/assembly.json", sections)
+    item = {**summary.ITEM, "input_refs": [assembly]}
+    del item["document_uid"]
+    inventory = canonical_json({"items": [item]})
+    await store.put_if_absent("in/inventory", inventory)
+    ref = InventoryRef("in/inventory", hashlib.sha256(inventory).hexdigest(), False, 1)
+    (outcome,) = await summary.summarize_all(
+        ports, runtime, EnrichInput("doc_1", ref, "req_1", "run_1")
+    )
+    return outcome
+
+
+@pytest.mark.parametrize("queue", ["vlm", "summary", "d3"])
+def test_the_setting_changes_no_reuse_key_component_or_d3_signal(monkeypatch, root_logging, queue):
+    """One item through the worker's own ports and runtime, with the deployment's name and with
+    the profile's: the same reuse key (the outcome's path), the same outcome record (the d3
+    signal's model included) and the same method identities, which finalize writes into the
+    Processing Result."""
+    runs = []
+
+    def run(model):
+        async def use(ports, runtime):
+            store = DictObjectStore()
+            ports = dataclasses.replace(ports, store=store)
+            if queue == "summary":
+                outcome = await summarized(store, ports, runtime)
+            else:
+                item = await one_item(queue, store)
+                input = EnrichInput(
+                    "doc_1", InventoryRef("in/inventory", "0" * 64, False, 1), "req_1", "run_1"
+                )
+                (outcome,) = await send_items(input, ports, runtime, queue, [item], 1)
+            methods = [
+                (m.ref, m.components, m.module_digest) for m in runtime.profile.methods.values()
+            ]
+            runs.append((outcome.ref, outcome.digest, await store.get(outcome.ref), methods))
+
+        in_worker(monkeypatch, queue, model, model or PROFILE_NAMES[queue], use)
+
+    run(None)
+    run(SERVED)
+
+    assert runs[0] == runs[1]
+    ref, _, record, methods = runs[0]
+    assert ref.startswith("documents/doc_1/items/") and json.loads(record)["outcome"] == "success"
+    bundled = load_profile(latest_profile()).methods.values()
+    assert methods == [(m.ref, m.components, m.module_digest) for m in bundled]
+    if queue == "d3":
+        assert json.loads(record)["signals"]["d3"]["model"] == d3_check.MODEL

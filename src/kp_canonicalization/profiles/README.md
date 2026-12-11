@@ -140,6 +140,43 @@ The tests use the defaults with DEV's changes (`tests/dev_settings.py`). A local
 only the variable, so a local paper-pdf run with d3 on this machine's CPU sets
 `KP_CANONICALIZATION_SETTINGS='{"d3_request_deadline_s": {"total": 120}, "d3_concurrency_per_document": 1}'`.
 
+**Served model names** (#562; ADR-0010 as amended by #562). A component is the method's declared
+identity and enters the reuse key; the served model name, the name a worker sends to its service,
+does not. `KP_VLM_MODEL`, `KP_SUMMARY_MODEL` and `KP_D3_MODEL`, each optional and read only by
+that service's worker, are the `model` of every request to that service. Unset or empty, the
+worker sends the Processing Profile's name: for vlm and summary the text after the first `/` of
+the component (`company-vlm/Qwen3.8-27B` sends `Qwen3.8-27B`), for d3 the name `d3-check`'s
+request carries (`vllm-sr/d3-mini`). The Processing Result's components, the d3 signal's `model`
+and every module digest stay as they are. A value with surrounding whitespace, or a non-printable
+character anywhere (control characters, full-width or no-break space, zero-width characters),
+stops the worker (exit 2, naming the variable). Each of those workers logs, at start,
+`model name sent to <service>: <name>` with `service`, `model`, `model_source` (`deployment`, or
+`profile` for the Processing Profile's name) and `component`.
+
+- **Per version.** The chart takes the names from `profiles.<version>.models`, so the old and the
+  new version of an upgrade each call their own model. The render fails on a `models` that is not
+  a map, a key other than vlm, summary or d3, or one the version does not declare, and a value
+  that is not a string.
+- **What a value may change.** The same model under another name, for every service. For vlm and
+  summary also a revised model whose results may stand beside the old ones: processed Documents
+  keep their results, later ones use the new model. For d3 the value is only another name for
+  `MODEL` at `REVISION`: the calibration and `t_d` hold for that model at that revision only
+  (ADR-0011), and the signal records the package's `MODEL` and `REVISION` whatever is sent, so a
+  revised d3 model is a new `d3-check` version and a new Processing Profile version, which reruns
+  the check and finalize only. A revised model whose results must replace the old ones is a new
+  Processing Profile version whose component names it, adopted and refreshed.
+- **What the records tell.** Pointing the name at another model without a new version makes reuse
+  treat both as one identity. With an unchanged name nothing recorded is guaranteed to tell them
+  apart: an OpenAI-compatible server echoes the served model name in the response's `model`
+  (recorded in the item's provider artifact and in each receipt), so it shows a change of served
+  name only; `system_fingerprint` is recorded when the service sends one, and the d3 transport
+  records none.
+- **Order.** An image before #562 ignores the variables and sends the Processing Profile's name,
+  so the value may be set in the same sync as the image. Once an endpoint does not serve the
+  Processing Profile file's name, do not roll back to an image from before #562: every request to
+  that service would be refused (`INFERENCE_REQUEST_REJECTED`), and removing the value does not
+  help.
+
 **Method-level limitations** (what a version's methods can get wrong, such as reading order on
 some layouts) are no part of a profile file either, and no Canonical content carries them. They
 are listed per Processing Profile version in the
