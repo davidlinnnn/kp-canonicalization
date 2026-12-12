@@ -23,7 +23,8 @@ KP_SUMMARY_HEADERS and KP_D3_HEADERS, each optional and mounted from a Secret, a
 of fixed header names to values, such as {"X-Policy-Token": "..."}, sent on every request to
 that service; an entry replaces the header of the same name, Authorization included. A worker
 whose variable is not such an object exits 2 naming the variable (see service_headers).
-KP_CANONICALIZATION_SETTINGS, optional and from a ConfigMap, is a JSON object of the settings
+KP_CANONICALIZATION_SETTINGS, optional, which the chart sets from the version's `settings` as a
+plain environment value, is a JSON object of the settings
 this deployment changes, such as {"preflight": {"max_pages": 100}}; the others keep the
 family's defaults (kp_canonicalization.settings; profiles/README.md § Settings). A worker
 exits 2 on a key its family does not have or a value that is not a number, and logs the

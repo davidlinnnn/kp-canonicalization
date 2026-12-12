@@ -110,7 +110,8 @@ retries, concurrency, budgets and the preflight limits are the worker's **settin
 
 - **Defaults.** Each family's module holds them (`DEFAULTS` in
   `kp_canonicalization/families/<family>.py`), so an image runs with no configuration.
-- **Overrides.** `KP_CANONICALIZATION_SETTINGS`, from a ConfigMap, is a JSON object of the same
+- **Overrides.** `KP_CANONICALIZATION_SETTINGS`, a plain environment value the chart sets from
+  `profiles.<version>.settings`, is a JSON object of the same
   shape with only the keys the deployment changes, such as `{"preflight": {"max_pages": 100}}`
   for paper-pdf. The value is per family: a key of another family stops the worker. Within one
   environment, give every worker of one Processing Profile version the same value;

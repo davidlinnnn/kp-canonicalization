@@ -5,3 +5,4 @@
 !weights
 !assemble-weights.py
 **/__pycache__
+**/.env

@@ -3,6 +3,8 @@ docs/fixtures/
 
 # Local environments and build output
 .venv/
+# a filled copy of .env.example (#568)
+.env
 node_modules/
 __pycache__/
 # the kp-sdk wheel, `uv build --wheel sdk` (#473)
