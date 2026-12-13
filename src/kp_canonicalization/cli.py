@@ -53,6 +53,7 @@ from temporalio.exceptions import WorkflowAlreadyStartedError
 from temporalio.runtime import PrometheusConfig, TelemetryConfig
 from temporalio.runtime import Runtime as TemporalRuntime
 
+from kp_canonicalization.correlation import RequestIds
 from kp_canonicalization.ports.inference import Bounded, OpenAIChat, SystemOne
 from kp_canonicalization.ports.object_store import S3ObjectStore
 from kp_canonicalization.ports.status_reporter import HttpStatusReporter
@@ -164,10 +165,12 @@ def main(argv: list[str] | None = None) -> int:
 
 class JsonFormatter(logging.Formatter):
     """One JSON object per log line. The SDK's workflow and Activity loggers add the workflow
-    ID, which is the request_id, and the run ID, which is the attempt_id; a record's
-    `correlation` extra adds its fields (prepare logs document_uid, source_revision_id and
-    trace_id once per request). An exception is logged as the types and stack frames of its
-    chain, without the messages: their text can quote a document, a prompt or a model answer."""
+    ID as the request_id and the run ID as the attempt_id; a record's `correlation` extra adds
+    its fields over them (in a workflow or an Activity, RequestIds adds the request's request_id,
+    document_uid, source_revision_id and trace_id, and its run's attempt_id, so that a
+    summary_chunks child's lines name the request and its run, #584). An exception is logged as
+    the types and stack frames of its chain, without the messages: their text can quote a
+    document, a prompt or a model answer."""
 
     def format(self, record: logging.LogRecord) -> str:
         line: dict[str, Any] = {
@@ -209,9 +212,10 @@ async def connect(runtime: TemporalRuntime | None = None, lazy: bool = False) ->
 
 def log_json_lines(*filters: logging.Filter) -> None:
     """Make the root logger write JsonFormatter lines at INFO and above to stderr, each record
-    passed through `filters` first."""
+    passed through RequestIds, then `filters`."""
     handler = logging.StreamHandler()
     handler.setFormatter(JsonFormatter())
+    handler.addFilter(RequestIds())
     for each in filters:
         handler.addFilter(each)
     logging.basicConfig(level=logging.INFO, handlers=[handler], force=True)

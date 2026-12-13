@@ -8,11 +8,11 @@ The family of `paper-pdf@2` is `paper-pdf` (profile.family); its code is the mod
   the worker command reads for each vlm, summary or d3 queue a profile of the family declares,
   and `summary_requests_per_worker` for a summary queue.
 - `async def worker_options(queue, ports, runtime) -> dict[str, Any]`: the Worker arguments of
-  one of the profile's queues, besides the task queue, shutdown and versioning that make_worker
-  sets: activities and their slots, and on orchestration the workflow, registered under the
-  family's name, which is the workflow type a request of the family starts. The module imports
-  its stages there, not at the top, so that loading a profile or starting a worker of another
-  family loads none of them.
+  one of the profile's queues, besides the task queue, shutdown, versioning and interceptors
+  (correlation.Correlation, #584) that make_worker sets: activities and their slots, and on
+  orchestration the workflow, registered under the family's name, which is the workflow type a
+  request of the family starts. The module imports its stages there, not at the top, so that
+  loading a profile or starting a worker of another family loads none of them.
 """
 
 import uuid
@@ -23,6 +23,7 @@ from temporalio.client import Client
 from temporalio.common import VersioningBehavior, WorkerDeploymentVersion
 from temporalio.worker import Worker, WorkerDeploymentConfig
 
+from kp_canonicalization.correlation import Correlation
 from kp_canonicalization.ports.object_store import ObjectStore
 from kp_canonicalization.profile import family_code
 from kp_canonicalization.stages import Ports, Runtime
@@ -62,6 +63,7 @@ async def make_worker(
     common: dict[str, Any] = {
         "task_queue": task_queue(runtime.profile.id, queue),
         "graceful_shutdown_timeout": timedelta(seconds=shutdown_grace_s),
+        "interceptors": [Correlation()],
     }
     if versioned:
         common["deployment_config"] = WorkerDeploymentConfig(

@@ -14,19 +14,23 @@ from datetime import datetime
 from pathlib import Path
 
 import pytest
+from temporalio import activity, workflow
 from temporalio.client import Client, WorkflowExecutionStatus
 from temporalio.converter import DataConverter
+from temporalio.worker import Interceptor, Replayer
 
-from kp_canonicalization.cli import start_request
+from kp_canonicalization import correlation
+from kp_canonicalization.cli import JsonFormatter, log_json_lines, start_request
 from kp_canonicalization.families import make_worker
+from kp_canonicalization.markdown_workflow import MarkdownWorkflow
 from kp_canonicalization.methods import markdown_mapping
 from kp_canonicalization.ports.clock import SystemClock
 from kp_canonicalization.ports.inference import Completion, FakeInference, completion
 from kp_canonicalization.ports.status_reporter import Progress
 from kp_canonicalization.profile import load_profile
-from kp_canonicalization.stages import ChunksInput, Ports, Runtime, SummaryPlan
+from kp_canonicalization.stages import ChunkInput, ChunksInput, Ports, Runtime, SummaryPlan, summary
 from kp_canonicalization.summarize import SUMMARY_PROGRESS
-from kp_canonicalization.workflow import priority, task_queue
+from kp_canonicalization.workflow import SummaryChunksWorkflow, priority, task_queue
 from tests.dev_settings import dev_settings
 from tests.stages.conftest import with_runtime
 from tests.summary import answer as summary_answer
@@ -173,6 +177,133 @@ async def test_a_missing_attachment_fails_the_request_once_with_a_failure_report
     assert (last.stage, last.state, last.manifest_ref) == ("parse", "failed", ref)
     assert "ATTACHMENT_MISSING" in caplog.text  # control: the failure is logged
     assert "secret/gone.png" not in caplog.text  # the markdown wrapper logs no file name
+
+
+def correlation_ids(start: dict) -> dict:
+    return {k: start[k] for k in ("request_id", "document_uid", "source_revision_id", "trace_id")}
+
+
+class Emitted(logging.Handler):
+    """Each record as the worker writes it, with where it was logged and that workflow's id. Add
+    it after cli.log_json_lines: the worker's handler, first, has run its filter on the record."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.lines: list[tuple[str | None, str | None, dict]] = []
+
+    def emit(self, record: logging.LogRecord) -> None:
+        if activity.in_activity():
+            where, origin = "activity", activity.info().workflow_id
+        elif workflow.in_workflow():
+            where, origin = "workflow", workflow.info().workflow_id
+        else:
+            where, origin = None, None
+        self.lines.append((where, origin, json.loads(JsonFormatter().format(record))))
+
+    def logged(self) -> list[tuple[str, str | None, dict]]:
+        return [(w, o, line) for w, o, line in self.lines if w is not None]
+
+
+def emitted() -> Emitted:
+    log_json_lines()
+    handler = Emitted()
+    logging.root.addHandler(handler)
+    return handler
+
+
+async def run_id(client: Client, workflow_id: str) -> str:
+    return (await client.get_workflow_handle(workflow_id).describe()).run_id
+
+
+async def test_every_line_an_activity_or_workflow_logs_carries_the_requests_correlation_ids(
+    client, ports, md_runtime, root_logging
+):
+    """#584: as the worker writes its lines (cli.log_json_lines), whatever logger an Activity
+    logs through (parse logs through its module's, temporalio a failed Activity), and the
+    workflow's own lines (stage transitions, the failure). A line logged during an Activity or
+    in the workflow without them fails the test, whatever keys it has."""
+    lines = emitted()
+    main = (CORPUS / "runbook-en/runbook-en.md").read_bytes()
+    good = await start_input(ports, ("runbook-en.md", main))
+    bad = await start_input(ports, ("doc.md", b"# T\n\n![x](gone.png)\n"))
+
+    for start, ending in ((good, "complete"), (bad, "failed")):
+        lines.lines.clear()
+        outcome = await process(client, ports, md_runtime, start)
+
+        assert outcome["outcome"] == ending, outcome
+        logged = lines.logged()
+        assert {line.get("activity") for w, _, line in logged if w == "activity"} >= {
+            "prepare",
+            "parse",
+        }
+        assert any(w == "workflow" for w, _, _ in logged)  # control: the workflow logged
+        ids = correlation_ids(start) | {"attempt_id": await run_id(client, start["request_id"])}
+        assert [line for _, _, line in logged if {k: line.get(k) for k in ids} != ids] == []
+    messages = [line["message"] for _, _, line in logged]
+    assert any(m.startswith("Completing activity as failed") for m in messages)
+    assert any(m.startswith("stage ") and "failed" in m for m in messages)
+
+
+async def test_a_childs_lines_carry_the_requests_ids_and_its_run(
+    client, monkeypatch, ports, md_runtime, root_logging
+):
+    """A summary_chunks child's lines name the request and its run, not the child (#584)."""
+    monkeypatch.setattr("kp_canonicalization.stages.summary.CHUNKS_PER_CHILD", 2)
+    chunk = summary.run_chunk
+
+    async def logged_chunk(input: ChunkInput, ports: Ports, runtime: Runtime) -> None:
+        logging.getLogger("tests.chunk").warning("chunk")  # a child's Activity logs a line
+        return await chunk(input, ports, runtime)
+
+    monkeypatch.setattr(summary, "run_chunk", logged_chunk)
+    lines = emitted()
+    start = await start_input(ports, ("doc.md", sections()))
+
+    outcome = await process(client, ports, md_runtime, start)
+
+    assert outcome["outcome"] == "complete", outcome
+    children = await children_of(client, start["request_id"])
+    assert {origin for _, origin, _ in lines.logged()} & set(children)  # control: children logged
+    ids = correlation_ids(start) | {"attempt_id": await run_id(client, start["request_id"])}
+    assert [line for _, _, line in lines.logged() if {k: line.get(k) for k in ids} != ids] == []
+    converter = DataConverter.default.payload_converter
+    for workflow_id in [start["request_id"], *children]:
+        history = await client.get_workflow_handle(workflow_id).fetch_history()
+        headers = [
+            e.activity_task_scheduled_event_attributes.header.fields.get(correlation.HEADER)
+            for e in history.events
+            if e.HasField("activity_task_scheduled_event_attributes")
+        ]
+        assert headers, workflow_id
+        decoded = [converter.from_payload(h, dict) if h else None for h in headers]
+        assert decoded == [ids] * len(headers), workflow_id
+
+
+async def test_a_history_from_before_the_header_replays_with_it_and_logs_nothing(
+    client, monkeypatch, ports, md_runtime, root_logging
+):
+    """Replay matches an Activity or a child by id and type, not by header (#584): a request
+    and its children run by a worker without the interceptor replay with it, and the workflow
+    logger stays silent during replay, as before."""
+    monkeypatch.setattr("kp_canonicalization.families.Correlation", Interceptor)  # the old worker
+    monkeypatch.setattr("kp_canonicalization.stages.summary.CHUNKS_PER_CHILD", 2)
+    start = await start_input(ports, ("doc.md", sections()))
+    outcome = await process(client, ports, md_runtime, start)
+    assert outcome["outcome"] == "complete", outcome
+    children = await children_of(client, start["request_id"])
+    assert children
+    lines = emitted()
+    replayer = Replayer(
+        workflows=[MarkdownWorkflow, SummaryChunksWorkflow],
+        interceptors=[correlation.Correlation()],
+    )
+
+    for workflow_id in [start["request_id"], *children]:
+        history = await client.get_workflow_handle(workflow_id).fetch_history()
+        await replayer.replay_workflow(history)
+
+    assert [line for where, _, line in lines.logged() if where == "workflow"] == []
 
 
 async def test_start_request_starts_the_workflow_of_the_adopted_versions_family(
