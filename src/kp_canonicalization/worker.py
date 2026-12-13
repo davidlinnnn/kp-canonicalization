@@ -9,12 +9,12 @@ the only one that loads it, vlm sends the VLM requests, summary the Document Sum
 the Quality Check's."""
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 from temporalio import activity
 
-from kp_canonicalization import metrics, weights
+from kp_canonicalization import memory, metrics, weights
 from kp_canonicalization.activities import SUMMARY_SLOTS, VLM_SLOTS, Reporting, Summary, Vlm
 from kp_canonicalization.activities import Activities as _Activities
 from kp_canonicalization.activities import count_enriched as _count_enriched
@@ -80,6 +80,12 @@ class Inference(_Activities):
 
         self.parse = parse
         self.enrich_local_stage = enrich_local
+
+    async def _run[T](self, body: Callable[..., Awaitable[T]], input: Any) -> T:
+        try:
+            return await super()._run(body, input)
+        finally:
+            memory.release()  # #580: glibc keeps what docling frees; the worker grew to its limit
 
     @activity.defn(name="parse_group")
     async def parse_group(self, input: GroupInput) -> GroupRef:

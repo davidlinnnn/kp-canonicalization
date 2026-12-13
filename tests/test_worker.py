@@ -5,6 +5,7 @@ import threading
 import time
 import uuid
 from datetime import timedelta
+from types import SimpleNamespace
 
 import pytest
 from temporalio import workflow
@@ -13,16 +14,20 @@ from temporalio.exceptions import ActivityError, ApplicationError
 from temporalio.testing import ActivityEnvironment
 from temporalio.worker import UnsandboxedWorkflowRunner, Worker
 
+from kp_canonicalization import memory
 from kp_canonicalization.methods.docling_parse import pipeline
 from kp_canonicalization.ports.object_store import DictObjectStore
 from kp_canonicalization.stages import (
+    AssembleInput,
     CheckInput,
     ChunkInput,
     EnrichInput,
     GroupInput,
     GroupRef,
+    InventoryRef,
     OverviewInput,
     PrepareInput,
+    Registered,
     sha256,
 )
 from kp_canonicalization.weights import WeightsMismatch
@@ -167,6 +172,46 @@ async def test_a_cancelled_parse_frees_the_slot_only_after_the_docling_thread_en
     assert still_running
     with pytest.raises(asyncio.CancelledError):
         await activity
+
+
+async def test_every_inference_activity_releases_the_c_heap_after_its_body_ends(
+    ports, runtime, monkeypatch
+):
+    calls = []
+    monkeypatch.setattr(memory, "release", lambda: calls.append("release"))
+
+    def body(name, result):
+        async def run(input, ports, runtime):
+            calls.append(name)
+            if isinstance(result, Exception):
+                raise result
+            return result
+
+        return run
+
+    inference = Inference(ports, runtime)
+    parse = SimpleNamespace(
+        run_group=body("parse_group", GroupRef([1, 1], "group.json", "-", True)),
+        run_assemble=body("assemble", Registered("document.json", "-", True)),
+    )
+    monkeypatch.setattr(inference, "parse", parse)
+    enrich_local = SimpleNamespace(run=body("enrich_local", []))
+    monkeypatch.setattr(inference, "enrich_local_stage", enrich_local)
+    group = GroupInput("doc_1", "source.pdf", "-", [1, 1])
+    inventory = InventoryRef("inventory.json", "-", False, 0)
+    environment = ActivityEnvironment()
+
+    await environment.run(inference.parse_group, group)
+    await environment.run(inference.assemble, AssembleInput("doc_1", "source.pdf", "-", []))
+    await environment.run(inference.enrich_local, EnrichInput("doc_1", inventory, "r", "run"))
+    parse.run_group = body("failed parse_group", RuntimeError("docling gave up"))
+    with pytest.raises(RuntimeError):
+        await environment.run(inference.parse_group, group)
+
+    assert calls == [
+        "parse_group", "release", "assemble", "release", "enrich_local", "release",
+        "failed parse_group", "release",
+    ]  # fmt: skip
 
 
 @pytest.mark.network
