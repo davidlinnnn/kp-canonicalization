@@ -133,8 +133,9 @@ def outcome(n: int) -> OutcomeRef:
 async def test_every_message_that_carries_the_largest_file_list_is_within_the_payload_limit():
     """#451: every message that holds the largest accepted file list is within the workflow
     payload limit. Markdown's finalize holds two outcomes for each of at most
-    preflight.max_images images, and the summary's; paper-pdf's prepare takes one file only, so
-    its finalize holds no outcomes here."""
+    preflight.max_images images, and the summary's. paper-pdf's finalize is built here with no
+    outcomes; the PDF inventory has no item limit, and with this file list the message stays
+    within the limit up to about 2,500 outcomes."""
     start = largest_start()
     uid, run_id = start["document_uid"], "0193a7c2-6c1e-7d3a-9f00-" + "f" * 12
     markdown_runtime = runtime_of("markdown")

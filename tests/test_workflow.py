@@ -135,7 +135,7 @@ async def test_a_paper_runs_end_to_end_and_reports_four_stages(client, ports, ru
         (4, "parse", "running", pages(5)),
         (5, "parse", "running", pages(7)),
         (6, "parse", "succeeded", pages(7)),
-        (7, "enrich", "running", items(0)),
+        (7, "enrich", "running", None),  # no count yet: none is done (#636)
         (8, "enrich", "succeeded", items(total)),
         (9, "finalize", "running", None),
         (10, "finalize", "succeeded", None),

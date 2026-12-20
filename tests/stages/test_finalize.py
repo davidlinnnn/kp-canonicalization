@@ -367,6 +367,23 @@ async def test_finalize_writes_the_content_object_and_hands_over_its_candidate(p
     }
 
 
+async def test_a_pdf_s_attachment_listed_first_is_in_the_content_s_source_files(ports, runtime):
+    # #634: the attachment is stored, not processed; its object need not be in custody here.
+    input = await native(ports, runtime)
+    attachment = {"path": "assets/flow.png", "role": "attachment",
+                  "custody_ref": f"s3://kp-dev/custody/{'a' * 64}", "sha256": "a" * 64,
+                  "size": 10, "media_type": "image/png"}  # fmt: skip
+    start = input.start | {"files": [attachment, *input.start["files"]]}
+
+    await finalize.run(dataclasses.replace(input, start=start), ports, runtime)
+
+    content = json.loads(await ports.store.get(CONTENT_KEY))
+    assert [(f["role"], f["sha256"]) for f in content["source_files"]] == [
+        ("attachment", "a" * 64),
+        ("main", input.start["files"][0]["sha256"]),
+    ]
+
+
 async def test_a_retried_finalize_keeps_the_content_object_and_reports_the_stored_one(
     ports, runtime
 ):

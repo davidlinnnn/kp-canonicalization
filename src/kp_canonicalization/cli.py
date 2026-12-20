@@ -5,12 +5,11 @@ TEMPORAL_NAMESPACE (default "default"), KP_S3_* (see S3ObjectStore.from_env) and
 KP_ADMISSION_URL, the platform API that takes status reports, and KP_ADMISSION_TOKEN, mounted
 from a Secret, the credential admission registered for canonical processing (#97), sent as
 `Authorization: Bearer`, which only the orchestration worker needs (without the token, reports
-carry no Authorization header, as tools/fake_admission takes them); KP_VLM_BASE_URL and
-KP_VLM_API_KEY, the OpenAI-compatible VLM endpoint, which only the vlm worker needs;
-KP_SUMMARY_BASE_URL and KP_SUMMARY_API_KEY, the OpenAI-compatible endpoint of the Document
-Summary's model, which only the summary worker needs;
-KP_D3_BASE_URL and KP_D3_API_KEY, the root of the d3 decision model's System One service and
-its bearer key, which only the d3 worker needs. KP_VLM_MODEL, KP_SUMMARY_MODEL and KP_D3_MODEL,
+carry no Authorization header, as tools/fake_admission takes them); KP_VLM_BASE_URL, the
+OpenAI-compatible VLM endpoint, which only the vlm worker needs; KP_SUMMARY_BASE_URL, the
+OpenAI-compatible endpoint of the Document Summary's model, which only the summary worker needs;
+KP_D3_BASE_URL, the root of the d3 decision model's System One service, which only the d3 worker
+needs. KP_VLM_MODEL, KP_SUMMARY_MODEL and KP_D3_MODEL,
 each optional and read only by that service's worker, are the served model name, the model name
 every request to that service carries (#562); unset or empty, it is the Processing Profile's:
 for vlm and summary the text after the first "/" of the component, for d3 the name d3-check's
@@ -18,11 +17,12 @@ request carries. The name enters no reuse key and no record. A worker whose vari
 surrounding whitespace, or a non-printable character anywhere (control characters, full-width or
 no-break space, zero-width characters), exits 2 naming the variable; each logs the name it sends
 and its source at start (served_model).
-Without its API_KEY a service's requests carry no Authorization header. KP_VLM_HEADERS,
-KP_SUMMARY_HEADERS and KP_D3_HEADERS, each optional and mounted from a Secret, are a JSON object
-of fixed header names to values, such as {"X-Policy-Token": "..."}, sent on every request to
-that service; an entry replaces the header of the same name, Authorization included. A worker
-whose variable is not such an object exits 2 naming the variable (see service_headers).
+KP_VLM_HEADERS, KP_SUMMARY_HEADERS and KP_D3_HEADERS, each optional and mounted from a Secret,
+are a JSON object of fixed header names to values, such as {"Authorization": "Bearer ..."}, sent
+on every request to that service, the only way a credential reaches it; unset, the requests
+carry no header of their own. A worker whose variable is not such an object exits 2 naming the
+variable (see service_headers); its start line (served_model) carries the names, never the
+values.
 KP_CANONICALIZATION_SETTINGS, optional, which the chart sets from the version's `settings` as a
 plain environment value, is a JSON object of the settings
 this deployment changes, such as {"preflight": {"max_pages": 100}}; the others keep the
@@ -226,12 +226,9 @@ HEADER_VALUE = re.compile(r"[\t\x20-\x7e]*")
 
 
 def service_headers(service: str) -> httpx.Headers:
-    """The headers of every request to service (vlm, summary or d3): `Authorization: Bearer
-    <KP_<SERVICE>_API_KEY>` when the key is set, then each entry of KP_<SERVICE>_HEADERS, a JSON
-    object of header names to string values, which replaces a header of the same name. Raises
+    """The headers of every request to service (vlm, summary or d3): each entry of
+    KP_<SERVICE>_HEADERS, a JSON object of header names to string values; none when unset. Raises
     ValueError naming the variable, never its value, when that is not such an object."""
-    key = os.environ.get(f"KP_{service.upper()}_API_KEY")
-    headers = httpx.Headers({"Authorization": f"Bearer {key}"} if key else {})
     variable = f"KP_{service.upper()}_HEADERS"
     error = ValueError(
         f"{variable} must be a JSON object of header names to printable ASCII string values"
@@ -245,8 +242,7 @@ def service_headers(service: str) -> httpx.Headers:
         for name, value in extra.items()
     ):
         raise error
-    headers.update(extra)
-    return headers
+    return httpx.Headers(extra)
 
 
 SERVICES = ("vlm", "summary", "d3")
@@ -275,6 +271,7 @@ def served_model(
     it at start: {"service", "model", "model_source": "deployment" (setting) or "profile" (the
     Processing Profile),
     "component": the component the profile declares, which results record whatever is sent}.
+    run_worker adds "headers" to the line it logs: the sorted names of the headers it sends.
     The profile's name is enrich_vlm.model's for vlm and summary; for d3 the MODEL that its
     Quality Check package's request carries, and None with the component when it lists none."""
     from kp_canonicalization.stages import enrich_vlm
@@ -349,6 +346,8 @@ async def run_worker(
         print(exc, file=sys.stderr)
         return 2
     served = served_model(queue, profile, setting) if queue in SERVICES else {}
+    if served:  # names only: a credential left in a Secret key nothing reads shows here (#574)
+        served["headers"] = sorted(headers)
     from kp_canonicalization import metrics
     from kp_canonicalization.families import make_worker
 

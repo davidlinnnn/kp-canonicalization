@@ -202,7 +202,7 @@ class PaperPdfWorkflow:
                 uid, plan.source_key, plan.source_sha256, groups, assembly
             )
             inventory = await self._call("inventory", inventory_input, InventoryRef, orchestration)
-            self._report("enrich", "running", Progress(0, inventory.items, "items"))
+            self._report("enrich", "running")  # items done are counted only as enrich ends (#636)
             # #108 screening goes here, before any enrichment.
             enrich_input = EnrichInput(uid, inventory, info.workflow_id, info.run_id)
             external = activity_options(plan.runtime, deployment, inventory.items)

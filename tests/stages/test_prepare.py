@@ -35,6 +35,37 @@ async def test_plan_groups_pages_by_five_and_is_frozen_in_the_attempt_scratch(po
     assert frozen["source_sha256"] == sha
 
 
+def attachment(media_type: str, digit: str) -> dict:
+    """An attachment whose object is absent from custody: reading it fails SOURCE_NOT_FOUND."""
+    return {"path": "assets/flow.png", "role": "attachment",
+            "custody_ref": f"s3://kp-dev/custody/{digit * 64}", "sha256": digit * 64, "size": 10,
+            "media_type": media_type}  # fmt: skip
+
+
+async def test_a_pdf_with_an_attachment_listed_first_is_prepared_from_its_main_file(ports, runtime):
+    start = await start_input(ports, write_pdf(paper(3)))
+    main = start["files"][0]
+    start["files"] = [attachment("image/png", "a"), main]
+
+    plan = await prepare.run(PrepareInput(start=start, run_id="run_1"), ports, runtime)
+
+    assert plan.source_key == f"custody/{main['sha256']}"
+    assert (plan.source_sha256, plan.page_count) == (main["sha256"], 3)
+
+
+async def test_a_main_file_that_is_not_a_pdf_is_a_configuration_failure(ports, runtime):
+    start = await start_input(ports, write_pdf(paper(2)))
+    pdf = start["files"][0]
+    notes = attachment("text/markdown", "b") | {"path": "notes.md", "role": "main"}
+    start["files"] = [pdf | {"role": "attachment"}, notes]  # the PDF listed first
+
+    err = await failure(ports, runtime, start)
+
+    assert (err.cause, err.category, err.reason) == (
+        "platform", "configuration", "INVALID_START_INPUT",
+    )  # fmt: skip
+
+
 async def test_rerunning_prepare_returns_the_same_plan(ports, runtime):
     start = await start_input(ports, write_pdf(paper(3)))
 
@@ -62,6 +93,7 @@ async def test_password_protected_pdf_is_a_source_failure(ports, runtime):
     assert (err.cause, err.category, err.reason, err.retryable) == (
         "source", "source", "PASSWORD_REQUIRED", False,
     )  # fmt: skip
+    assert err.message == "PDF needs a password"
 
 
 async def test_corrupt_pdf_is_a_source_failure(ports, runtime):
@@ -70,6 +102,7 @@ async def test_corrupt_pdf_is_a_source_failure(ports, runtime):
     err = await failure(ports, runtime, start)
 
     assert (err.cause, err.reason, err.retryable) == ("source", "CORRUPT_PDF", False)
+    assert err.message == "PDF cannot be opened or read"
 
 
 async def test_too_many_pages_is_a_source_failure(ports, runtime):

@@ -67,22 +67,22 @@ def test_the_d3_worker_needs_the_d3_url(monkeypatch, capsys):
     assert "KP_D3_BASE_URL is required for the d3 worker" in capsys.readouterr().err
 
 
-def test_a_service_key_is_sent_as_a_bearer_token(monkeypatch):
-    monkeypatch.setenv("KP_VLM_API_KEY", "sk-vlm")
-    monkeypatch.delenv("KP_VLM_HEADERS", raising=False)
+def test_an_authorization_in_the_headers_is_sent_exactly(monkeypatch):
+    monkeypatch.setenv("KP_VLM_HEADERS", '{"Authorization": "Bearer sk-vlm"}')
 
     assert dict(service_headers("vlm")) == {"authorization": "Bearer sk-vlm"}
 
 
-def test_without_a_key_no_authorization_is_sent(monkeypatch):
-    monkeypatch.delenv("KP_D3_API_KEY", raising=False)
-    monkeypatch.delenv("KP_D3_HEADERS", raising=False)
+@pytest.mark.parametrize("service", ["vlm", "summary", "d3"])
+def test_the_removed_api_key_variable_is_not_read(monkeypatch, service):
+    """#574: KP_<SERVICE>_API_KEY is gone; a credential goes in KP_<SERVICE>_HEADERS."""
+    monkeypatch.setenv(f"KP_{service.upper()}_API_KEY", "sk-left-over")
+    monkeypatch.delenv(f"KP_{service.upper()}_HEADERS", raising=False)
 
-    assert dict(service_headers("d3")) == {}
+    assert dict(service_headers(service)) == {}
 
 
-def test_configured_headers_are_added_and_may_replace_authorization(monkeypatch):
-    monkeypatch.setenv("KP_SUMMARY_API_KEY", "sk-summary")
+def test_configured_headers_are_all_sent(monkeypatch):
     monkeypatch.setenv(
         "KP_SUMMARY_HEADERS", '{"authorization": "Token gw-1", "X-Policy-Id": "p-7"}'
     )
@@ -269,14 +269,16 @@ def endpoint(accepts: str, seen: list[httpx.Request]) -> httpx.MockTransport:
     return httpx.MockTransport(handle)
 
 
-def in_worker(monkeypatch, queue, model, accepts, use, deployment=None) -> list[httpx.Request]:
+def in_worker(
+    monkeypatch, queue, model, accepts, use, deployment=None, headers=None
+) -> list[httpx.Request]:
     """Run `kp-canonicalization worker --queue <queue>` on the bundled profile of deployment
-    (paper-pdf@1 when None), with KP_<SERVICE>_MODEL set to model (unset when None), up to its
-    Temporal worker; there run
+    (paper-pdf@1 when None), with KP_<SERVICE>_MODEL set to model and KP_<SERVICE>_HEADERS to
+    headers (each unset when None), up to its Temporal worker; there run
     use(ports, runtime), the ports and runtime the command built, instead of polling. Its model
     service accepts only the name accepts. Returns the requests that service saw."""
     variable = f"KP_{queue.upper()}"
-    for name in ("MODEL", "API_KEY", "HEADERS"):
+    for name in ("MODEL", "HEADERS"):
         monkeypatch.delenv(f"{variable}_{name}", raising=False)
     monkeypatch.delenv("TEMPORAL_DEPLOYMENT_NAME", raising=False)
     if deployment:
@@ -285,6 +287,8 @@ def in_worker(monkeypatch, queue, model, accepts, use, deployment=None) -> list[
     monkeypatch.setenv(f"{variable}_BASE_URL", f"http://{queue}.test/v1")
     if model is not None:
         monkeypatch.setenv(f"{variable}_MODEL", model)
+    if headers is not None:
+        monkeypatch.setenv(f"{variable}_HEADERS", headers)
     seen: list[httpx.Request] = []
     client = functools.partial(httpx.AsyncClient, transport=endpoint(accepts, seen))
     monkeypatch.setattr(httpx, "AsyncClient", client)
@@ -381,6 +385,31 @@ def test_the_worker_logs_the_name_it_sends_and_where_it_comes_from(
         "component": COMPONENTS[queue],
     }
     assert line["message"] == f"model name sent to {queue}: {model or PROFILE_NAMES[queue]}"
+
+
+@pytest.mark.parametrize("queue", ["vlm", "summary", "d3"])
+@pytest.mark.parametrize(
+    ("headers", "names"),
+    [
+        (None, []),
+        ('{"Authorization": "Bearer s3cr3t", "X-Tenant": "t-9"}', ["authorization", "x-tenant"]),
+    ],
+)
+def test_the_worker_logs_the_names_of_the_headers_it_sends_never_their_values(
+    monkeypatch, root_logging, capsys, queue, headers, names
+):
+    """#574: a Secret whose credential is still under api-key, which nothing reads now, shows
+    at start as a service line without authorization."""
+
+    async def nothing(ports, runtime):
+        pass
+
+    in_worker(monkeypatch, queue, None, "", nothing, headers=headers)
+
+    err = capsys.readouterr().err
+    (line,) = [json.loads(e) for e in err.splitlines() if "model name sent to" in e]
+    assert line["headers"] == names
+    assert "s3cr3t" not in err and "t-9" not in err
 
 
 @pytest.mark.parametrize(

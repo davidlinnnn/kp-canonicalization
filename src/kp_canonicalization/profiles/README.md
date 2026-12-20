@@ -152,7 +152,8 @@ and every module digest stay as they are. A value with surrounding whitespace, o
 character anywhere (control characters, full-width or no-break space, zero-width characters),
 stops the worker (exit 2, naming the variable). Each of those workers logs, at start,
 `model name sent to <service>: <name>` with `service`, `model`, `model_source` (`deployment`, or
-`profile` for the Processing Profile's name) and `component`.
+`profile` for the Processing Profile's name), `component` and `headers` (the names of the headers
+it sends, never their values).
 
 - **Per version.** The chart takes the names from `profiles.<version>.models`, so the old and the
   new version of an upgrade each call their own model. The render fails on a `models` that is not

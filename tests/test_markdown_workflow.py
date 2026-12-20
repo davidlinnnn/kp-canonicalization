@@ -140,7 +140,7 @@ async def test_the_m1_sop_runs_end_to_end_and_reports_four_stages(client, ports,
         (2, "prepare", "succeeded", None),
         (3, "parse", "running", None),
         (4, "parse", "succeeded", None),
-        (5, "enrich", "running", Progress(0, 3, "items")),
+        (5, "enrich", "running", None),
         (6, "enrich", "succeeded", Progress(3, 3, "items")),
         (7, "finalize", "running", None),
         (8, "finalize", "succeeded", None),
@@ -562,9 +562,7 @@ async def test_a_summary_longer_than_the_update_interval_reports_while_its_chunk
     assert {r.due_at for r in reports[:first]} == {None}
     (due_at,) = {r.due_at for r in reports[first:]}
     (enrich,) = [
-        r
-        for r in reports
-        if (r.stage, r.state, r.progress) == ("enrich", "running", Progress(0, 1, "items"))
+        r for r in reports if (r.stage, r.state, r.progress) == ("enrich", "running", None)
     ]
     planned = datetime.fromisoformat(due_at) - datetime.fromisoformat(enrich.observed_at)
     # the summary's start + its budget (summary_budget_s for so small a plan) + slack, then the
@@ -769,7 +767,7 @@ async def test_a_summary_shorter_than_report_every_s_keeps_its_report_sequence(
         (2, "prepare", "succeeded", None),
         (3, "parse", "running", None),
         (4, "parse", "succeeded", None),
-        (5, "enrich", "running", Progress(0, 1, "items")),
+        (5, "enrich", "running", None),
         (6, "enrich", "succeeded", Progress(1, 1, "items")),
         (7, "finalize", "running", None),
         (8, "finalize", "succeeded", None),

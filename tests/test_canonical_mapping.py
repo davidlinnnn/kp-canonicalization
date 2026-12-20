@@ -370,6 +370,25 @@ async def test_every_referenced_artifact_is_in_the_manifest_with_its_digest_and_
     assert content["revision"]["canonical_revision_id"] == "crv_0123456789abcdef0123456789abcdef"
 
 
+async def test_a_pdf_s_attachment_is_listed_in_source_files_and_adds_no_content(store):
+    with_attachment = result()
+    with_attachment["request"]["files"].insert(0, {
+        "role": "attachment", "custody_ref": "s3://kp-custody/custody/a", "sha256": "a" * 64,
+        "size": 4, "media_type": "image/png"})  # fmt: skip
+
+    content = json.loads(json.dumps(await mapping.build(with_attachment, document(), store)))
+
+    assert [(f["role"], f["sha256"]) for f in content["source_files"]] == [
+        ("attachment", "a" * 64),
+        ("main", "f" * 64),
+    ]
+    alone = await built(store)
+    assert {k: v for k, v in content.items() if k != "source_files"} == {
+        k: v for k, v in alone.items() if k != "source_files"
+    }
+    await mapping.validate(content, with_attachment, document(), store)
+
+
 # --- validate: each check has a candidate that fails it (spec §6) ----------------------------
 
 
